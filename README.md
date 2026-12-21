@@ -7,6 +7,8 @@ rules into Rattle and proves that their contracts agree with a Lean model.
 The first translation covers three checks at the start of transaction validation.
 A successful result means **continue to metadata validation**.
 
+See [AGENTS.md](AGENTS.md) to reproduce the proofs and contribute a theorem.
+
 ## Run the checks
 
 From the repository root on x86-64 Linux, use Nix with flakes and nix-command enabled.
