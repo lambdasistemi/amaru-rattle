@@ -24,7 +24,7 @@ with your own suffix. Read the statement and axiom dependencies in each
 1. Locate the Rust rule at the revision in [pins/amaru.json](pins/amaru.json).
    Describe the inputs, assumptions and expected result, including which
    error wins when several guards fail. Give a boundary example.
-2. Keep the model limited to the rule being proved. [CardanoInterval.lean](https://github.com/lambdasistemi/cardano-lean/blob/1dbd9ee1a374760c5750dcb753838a4d508378ad/lean/CardanoInterval.lean)
+2. Keep the model limited to the rule being proved. [CardanoInterval.lean](https://github.com/lambdasistemi/cardano-lean/blob/9d8eed23d12d9bbe956be6901b35e412d85fc7a2/lean/CardanoInterval.lean)
    defines interval membership. [AmaruInterval.lean](lean/AmaruInterval.lean)
    models the decoded guards and their order. [TimeLinks.lean](lean/TimeLinks.lean)
    relates the translated predicates to the shared native-script model. Preserve existing statements

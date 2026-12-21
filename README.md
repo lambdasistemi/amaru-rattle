@@ -4,8 +4,11 @@
 
 This project translates selected [Amaru](https://github.com/pragma-org/amaru)
 rules into Rattle and proves that their contracts agree with a Lean model.
-The [shared Cardano model](https://github.com/lambdasistemi/cardano-lean/tree/1dbd9ee1a374760c5750dcb753838a4d508378ad)
-supplies interval membership and native-script semantics. This repository
+The [shared Cardano model](https://github.com/lambdasistemi/cardano-lean/tree/9d8eed23d12d9bbe956be6901b35e412d85fc7a2)
+supplies interval membership and native-script semantics. Its
+[Conway proofs](https://github.com/lambdasistemi/cardano-lean/tree/9d8eed23d12d9bbe956be6901b35e412d85fc7a2#correspondence-with-the-conway-specification)
+check those three rules against the pinned Agda specification. The shared
+project checks that step separately. This repository
 owns the Amaru adapters, guard order, error codes, Rattle contracts and
 their proofs. [Milestone 1](M1.md) covers native-script start and expiry.
 
@@ -44,7 +47,7 @@ Code 0 means all three checks passed. These codes belong to the translation.
 For example, slot 42 is outside the interval [20, 42). If the transaction is
 also too large, the result is 2. A wrong network takes precedence over both.
 
-[The Lean interval rule](https://github.com/lambdasistemi/cardano-lean/blob/1dbd9ee1a374760c5750dcb753838a4d508378ad/lean/CardanoInterval.lean) contains just the membership test,
+[The Lean interval rule](https://github.com/lambdasistemi/cardano-lean/blob/9d8eed23d12d9bbe956be6901b35e412d85fc7a2/lean/CardanoInterval.lean) contains just the membership test,
 its inductive definition and their equivalence. [Lean preflight](lean/AmaruInterval.lean)
 models the three decisions and the order of refusals. Values are already
 decoded. False represents Testnet and true represents Mainnet. The proof
