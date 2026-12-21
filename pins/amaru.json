@@ -60,6 +60,10 @@
     "treasury.rs": {
       "path": "amaru-ledger/src/rules/transaction/phase_one/treasury.rs",
       "hash": "sha256-0kVHYAu6Wy+/vtUmaEZD8/81MEx7bz1IRNTL05kL7Q8="
+    },
+    "outputs_source.rs": {
+      "path": "amaru-ledger/src/rules/transaction/phase_one/outputs.rs",
+      "hash": "sha256-78uKBoQ3j4egFcwYYMAVJjddlYxSnYt8u+bqIaXnuKA="
     }
   }
 }

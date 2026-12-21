@@ -125,3 +125,23 @@ abbrev pub resolved : Bool → Option ℕ → ℕ → Bool → Bool → Bool →
 resolved inputs None flight t r outputs = false
 resolved inputs (Some _) flight t r outputs =
     inputs && (eqb flight 0 && (t && (r && outputs)))
+
+abbrev pub address_ok : ℕ → ℕ → Option ℕ → Bool
+address_ok e n None = eqb n e
+address_ok e n (Some size) = eqb n e && leb size 64
+
+abbrev pub ledger_ready : Bool → List Bool → List Bool → Bool → ℕ → Bool
+ledger_ready p a w b m = p && (every a && (every w && (b && eqb m 0)))
+
+abbrev pub post_path : Bool → Bool → Bool → Bool → ℕ
+post_path ready ev declared cert =
+    cond ready (cond ev (cond declared (cond cert 1 0) 0) (cond declared 0 2)) 0
+
+abbrev pub update_entry : Option ℕ → Bool → Option ℕ → Option ℕ
+update_entry None _ new = new
+update_entry (Some x) spent new = cond spent new (Some x)
+
+abbrev pub post_entry : ℕ → Option ℕ → Bool → Bool → Option ℕ → Option ℕ → Option (Option ℕ)
+post_entry path old spent collateral outputs returned =
+    cond (eqb path 1) (Some (update_entry old spent outputs))
+      (cond (eqb path 2) (Some (update_entry old collateral returned)) None)

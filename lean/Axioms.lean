@@ -1,3 +1,6 @@
+import AlignedLinks
+import TransitionLinks
+import LedgerLinks
 import UTXOLinks
 import ResourceLinks
 import PreflightLinks
@@ -81,3 +84,47 @@ import AmaruInterval
 #print axioms NodeSpec.Inputs.distinctCount_congr
 #print axioms NodeSpec.Inputs.check_iff
 #print axioms NodeSpec.UTXO.check_iff
+#print axioms LedgerDecision.ordinary_iff
+#print axioms LedgerDecision.collateral_iff
+#print axioms LedgerDecision.refusal_iff
+#print axioms LedgerLinks.address_iff
+#print axioms LedgerLinks.addresses_iff
+#print axioms LedgerLinks.ready_iff
+#print axioms LedgerLinks.select_eq
+#print axioms LedgerLinks.post_iff
+#print axioms NodeSpec.Addresses.valid_iff
+#print axioms NodeSpec.Addresses.check_iff
+#print axioms NodeSpec.Addresses.combined_iff
+#print axioms NodeSpec.Value.upper_mapped
+#print axioms NodeSpec.Value.failed_conversion
+#print axioms NodeSpec.Value.check_iff
+#print axioms NodeSpec.Value.all_iff
+#print axioms NodeSpec.Scripts.step_iff
+#print axioms NodeSpec.Scripts.unique
+#print axioms TransitionLinks.update_eq
+#print axioms TransitionLinks.lookup_eq
+#print axioms TransitionLinks.transition_eq
+#print axioms TransitionLinks.resolved_eq
+#print axioms TransitionLinks.resolved_lookup
+#print axioms NodeSpec.Map.entry_iff
+#print axioms NodeSpec.Map.preserved
+#print axioms NodeSpec.Map.removed
+#print axioms NodeSpec.Map.absent
+#print axioms NodeSpec.Map.none_iff
+#print axioms NodeSpec.Map.step_iff
+#print axioms NodeSpec.Map.target
+#print axioms NodeSpec.Map.deterministic
+#print axioms NodeSpec.Transition.step_iff
+#print axioms NodeSpec.Transition.deterministic
+#print axioms NodeSpec.Resolution.found_iff
+#print axioms NodeSpec.Resolution.step_iff
+#print axioms NodeSpec.Resolution.agrees
+#print axioms AlignedLinks.state_eq
+#print axioms AlignedLinks.lookup_eq
+#print axioms NodeSpec.Aligned.generated_iff
+#print axioms NodeSpec.Aligned.returned_iff
+#print axioms NodeSpec.Aligned.ordinary_at
+#print axioms NodeSpec.Aligned.return_alignment
+#print axioms NodeSpec.Aligned.withdrawal_at
+#print axioms NodeSpec.Aligned.totals
+#print axioms NodeSpec.Aligned.step_iff

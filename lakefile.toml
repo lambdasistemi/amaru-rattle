@@ -1,5 +1,5 @@
 name = "amaruPreflight"
-defaultTargets = ["AmaruInterval", "TimeLeaves", "TimeLinks", "CardanoStake", "AmaruCollateral", "AmaruFees","NativeChildren", "NativeLinks", "WitnessLinks", "OutputChecks", "PreflightLinks","ResourceLinks", "UTXOLinks"]
+defaultTargets = ["AmaruInterval", "TimeLeaves", "TimeLinks", "CardanoStake", "AmaruCollateral", "AmaruFees","NativeChildren", "NativeLinks", "WitnessLinks", "OutputChecks", "PreflightLinks","ResourceLinks", "UTXOLinks", "LedgerLinks", "TransitionLinks", "AlignedLinks"]
 
 [[lean_lib]]
 name = "CardanoInterval"
@@ -107,4 +107,52 @@ srcDir = "lean"
 
 [[lean_lib]]
 name = "UTXOLinks"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "CardanoAddresses"
+srcDir = "model"
+
+[[lean_lib]]
+name = "CardanoValue"
+srcDir = "model"
+
+[[lean_lib]]
+name = "CardanoScripts"
+srcDir = "model"
+
+[[lean_lib]]
+name = "LedgerDecision"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "LedgerLinks"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "CardanoMap"
+srcDir = "model"
+
+[[lean_lib]]
+name = "CardanoTransition"
+srcDir = "model"
+
+[[lean_lib]]
+name = "CardanoResolution"
+srcDir = "model"
+
+[[lean_lib]]
+name = "MapDecision"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "TransitionLinks"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "CardanoAligned"
+srcDir = "model"
+
+[[lean_lib]]
+name = "AlignedLinks"
 srcDir = "lean"

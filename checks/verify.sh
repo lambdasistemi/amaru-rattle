@@ -55,6 +55,14 @@ Refusing omitted treasury declarations passed Rattle and failed treasury-agrees.
 Rattle rejected an exclusive collateral input count limit.
 Rattle rejected omitting output validity.
 Treating a missing fee result as success passed Rattle and failed resolved-agrees.
+Rattle rejected ignoring withdrawal networks.
+Rattle rejected applying certificate validity to a collateral outcome.
+Dropping the mint coin requirement passed Rattle and failed ready-agrees.
+Rattle rejected replacing a surviving output.
+Rattle rejected using the spending set for collateral.
+Conflating refusal with a missing entry passed Rattle and failed post-entry-agrees.
+Changing the certificate flag in the state claim failed post-state-agrees.
+Changing spending membership in the lookup claim failed aligned-lookup-agrees.
 EOF
 cat "$out/controls.txt"
-echo "Verified preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, stake edits, collateral and fees. Evidence in $out"
+echo "Verified preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, post-state, aligned lookups, stake edits, collateral and fees. Evidence in $out"

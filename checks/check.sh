@@ -14,7 +14,7 @@ cleanup() {
     rm -r "$tmp"
 }
 trap cleanup EXIT
-cp "$1"/{kernel,ledger,phase,native,certificates,validation,diff_bind,resettable,fees,price,scripts,native_scripts,inherent_value,inputs,treasury}.rs "$tmp/"
+cp "$1"/{kernel,ledger,phase,native,certificates,validation,diff_bind,resettable,fees,price,scripts,native_scripts,inherent_value,inputs,treasury,outputs_source}.rs "$tmp/"
 sed -n '/^pub fn execute(/,/^}/p' "$tmp/ledger.rs" > "$tmp/interval.rs"
 sed -n '/^fn fail_on_tx_size_too_large(/,/^}/p; /^fn fail_on_network_mismatch(/,/^}/p' "$tmp/phase.rs" > "$tmp/guards.rs"
 # Confirm both valid and invalid transactions have the same ordering.
@@ -50,7 +50,20 @@ sed -n '/^pub(crate) fn when_valid</,/^}/p; /^pub(crate) fn when_invalid</,/^}/p
 sed -n '/^pub(crate) fn when_valid</,/^}/p' "$tmp/inputs.rs" > "$tmp/ref_limit.rs"
 sed -n '/^fn fail_on_too_many_ex_units(/,/^}/p' "$tmp/scripts.rs" > "$tmp/units.rs"
 sed -n '/^pub(crate) struct ResolvedInputs {/,/^}/p; /^impl ResolvedInputs {/,/^}/p; /^pub(crate) struct ResolvedCollateral {/,/^}/p; /^pub(crate) fn when_valid</,/^}/p; /^pub(crate) fn when_invalid</,/^}/p; /^fn resolve_collateral</,/^}/p' "$tmp/inputs.rs" > "$tmp/resolver.rs"
-cp checks/{observe,accounts,collateral,fees_adapter,witness,outputs,resources,input_domain}.rs "$tmp/"
+sed -n '/^fn validate_network(/,/^}/p' "$tmp/outputs_source.rs" > "$tmp/address_body.rs"
+for fn in when_valid when_invalid; do
+    sed -n "/^pub(crate) fn $fn</,/^}/p" "$tmp/phase.rs" |
+        sed -n '/^    let transaction_balance = context.balance();/,/^    }$/p' > "$tmp/$fn.block"
+done
+test "$(wc -l < "$tmp/when_valid.block")" = 4
+cmp "$tmp/when_valid.block" "$tmp/when_invalid.block"
+{
+    echo 'fn validate_balance(context: &mut Context) -> Result<(), PhaseOneError> {'
+    cat "$tmp/when_valid.block"
+    echo '    Ok(())'
+    echo '}'
+} > "$tmp/balance_body.rs"
+cp checks/{observe,accounts,collateral,fees_adapter,witness,outputs,resources,input_domain,ledger_adapter}.rs "$tmp/"
 rustc --edition 2024 -A dead_code -A private_interfaces "$tmp/observe.rs" -o "$tmp/observe"
 "$tmp/observe" > "$tmp/rust"
 checks/model.sh "$tmp/project"
@@ -62,7 +75,7 @@ cmp "$tmp/rust" "$tmp/lean"
 "$tmp/sample" | sed -E 's/Some\(([^)]*)\)/\1/g; s/None/-/g' > "$tmp/rattle"
 cmp "$tmp/rattle" "$tmp/lean"
 python3 checks/counts.py "$tmp/lean" | tee "$(dirname "$results")/observations.txt"
-lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks CardanoResources CardanoTreasury ResourceLinks ResolvedInputs CardanoInputs CardanoUTXO UTXOLinks
+lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks CardanoResources CardanoTreasury ResourceLinks ResolvedInputs CardanoInputs CardanoUTXO UTXOLinks CardanoAddresses CardanoValue CardanoScripts LedgerDecision LedgerLinks CardanoMap CardanoTransition CardanoResolution MapDecision TransitionLinks CardanoAligned AlignedLinks
 manifest="$PWD/pins/translation.sha256"
 (cd "$results/tree/src" && sha256sum --check "$manifest")
 for theorem in includes_eq accepts_iff refusal_iff preflight_iff first_error; do
@@ -103,4 +116,16 @@ for theorem in guard_iff resolved_iff; do
 done
 for theorem in inputs_iff fee_iff run_iff conditions_iff; do
   grep -Fq "\"lean\":\"UTXOLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/UTXOLinks.jsonl"
+done
+for theorem in ordinary_iff collateral_iff refusal_iff; do
+  grep -Fq "\"lean\":\"LedgerDecision.$theorem\",\"kind\":\"thm\"" "$results/out/draft/LedgerDecision.jsonl"
+done
+for theorem in address_iff addresses_iff ready_iff select_eq post_iff; do
+  grep -Fq "\"lean\":\"LedgerLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/LedgerLinks.jsonl"
+done
+for theorem in update_eq lookup_eq transition_eq resolved_eq resolved_lookup; do
+  grep -Fq "\"lean\":\"TransitionLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/TransitionLinks.jsonl"
+done
+for theorem in state_eq lookup_eq; do
+  grep -Fq "\"lean\":\"AlignedLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/AlignedLinks.jsonl"
 done

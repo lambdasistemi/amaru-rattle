@@ -44,6 +44,14 @@ input_results = Counter()
 bits = ("false", "true")
 combined_cases = set(product(bits, ("-", "0", str(2**64 - 1)), ("0", "1", "2", "3", "255"), bits, bits, bits))
 resolved = Counter()
+addresses = set(product(("0", "1"), ("0", "1"), ("-", "0", "63", "64", "65", str(2**64 - 1))))
+pairs = tuple(map(str, range(4)))
+ready_cases = set(product(bits, pairs, pairs, bits, ("0", "1", str(2**64 - 1))))
+paths = set(product(bits, repeat=4))
+ledger = Counter()
+entries = ("-", "0", "1", str(2**64 - 1))
+queries = set(product(("0", "1", "2", "3", "255"), entries, bits, bits, entries, entries))
+lookups = Counter()
 declarations = set(product(locks, bounds, bounds))
 treasury = Counter()
 limit_pairs = [(0, 0), (1, 0), (0, 1), (1, 1), (204799, 204800), (204800, 204800),
@@ -56,6 +64,44 @@ outcomes = Counter()
 prices, payments = Counter(), Counter()
 for line in Path(sys.argv[1]).read_text().splitlines():
     fields = line.split()
+    if fields[0] == "lookup":
+        key = tuple(fields[1:7])
+        if key not in queries:
+            raise SystemExit(f"Unexpected or repeated lookup {line}")
+        queries.remove(key)
+        path, old, s, c, o, r = key
+        accepted = path in ("1", "2")
+        spent, generated = (s, o) if path == "1" else (c, r)
+        value = old if old != "-" and spent == "false" else generated
+        if fields[7:] != [str(accepted).lower(), value if accepted else "-"]:
+            raise SystemExit(f"Wrong post-state lookup {line}")
+        lookups[accepted, accepted and value != "-"] += 1
+        continue
+    if fields[0] in ("address", "ready", "path"):
+        rule = fields[0]
+        key = tuple(fields[1:-1])
+        remaining_cases = {"address": addresses, "ready": ready_cases, "path": paths}[rule]
+        if key not in remaining_cases:
+            raise SystemExit(f"Unexpected or repeated {rule} row {line}")
+        remaining_cases.remove(key)
+        if rule == "address":
+            e, n, attrs = key
+            answer = str(e == n and (attrs == "-" or int(attrs) <= 64)).lower()
+        elif rule == "ready":
+            p, a, w, b, m = key
+            answer = str(p == b == "true" and a == w == "3" and m == "0").lower()
+        else:
+            p, ev, tag, cert = key
+            answer = "0"
+            if p == "true" and ev == tag:
+                if tag == "false":
+                    answer = "2"
+                elif cert == "true":
+                    answer = "1"
+        if fields[-1] != answer:
+            raise SystemExit(f"Wrong {rule} result {line}")
+        ledger[rule, answer] += 1
+        continue
     if fields[0] == "inputs":
         key = tuple(map(int, fields[1:6]))
         if key not in inputs:
@@ -225,6 +271,12 @@ if preflight != dict(accepted=1792, network=6272, size=5376, interval=5376):
     raise SystemExit(f"Review preflight counts {preflight}")
 print("preflight", dict(sorted(preflight.items())))
 
+if queries:
+    raise SystemExit("Missing post-state queries")
+print("lookups", dict(sorted(lookups.items())))
+if addresses or ready_cases or paths:
+    raise SystemExit("Missing address, readiness or post-state decision rows")
+print("ledger", dict(sorted(ledger.items())))
 if inputs or combined_cases:
     raise SystemExit("Missing inputs or combined combined_cases")
 print("inputs", dict(sorted(input_results.items())))

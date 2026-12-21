@@ -1,4 +1,16 @@
-from ml.UTXOLinks use inputs_iff, fee_iff, run_iff, conditions_iff
+from ml.Base.Iter use Coded
+from ml.CardanoAligned use Bundle, NodeSpec-Aligned-step as aligned-step, generated, returned
+from ml.CardanoMap use Lookup
+from ml.CardanoScripts use Effects, NodeSpec-Scripts-State as LedgerState, NodeSpec-Scripts-step as script-step
+from ml.CardanoTransition use Projection
+from ml.Init.Data.List.Basic use List-contains
+from ml.Init.Prelude use closed-1b866a419d70 as eq-nat
+from ml.LedgerLinks use select as select-state, select-eq
+from ml.AlignedLinks use AlignedLinks-path as aligned-path, AlignedLinks-lookup-eq as aligned-cell
+from ledger.Contract use update_entry, post_entry
+from ml.MapDecision use MapDecision-update as update_lean, lookup as lookup_lean
+from ledger.Contract use address_ok, ledger_ready, post_path
+from ml.LedgerDecision use address as address_lean, ready as ready_lean, LedgerDecision-path as path_lean
 from ledger.Contract use input_guard, resolved
 from ml.ResolvedInputs use guard as guard_lean, resolved as resolved_lean
 from ledger.Contract use treasury, resources
@@ -460,3 +472,112 @@ pub resolved-agrees : (i : Bool) (f : Option ℕ) (c : ℕ) (t r o : Bool) →
 resolved-agrees i none c t r o = refl
 resolved-agrees i (some n) c t r o =
     both refl (both (eq-agrees c 0) (both refl (and-agrees r o)))
+
+pub address-agrees : (e n : ℕ) (a : Option ℕ) →
+    address_ok e n a ≡ address_lean e n (encode a)
+address-agrees e n none = eq-agrees n e
+address-agrees e n (some s) = both (eq-agrees n e) (le-agrees s 64)
+
+pub ready-agrees : (p : Bool) (a w : List Bool) (b : Bool) (m : ℕ) →
+    ledger_ready p a w b m ≡ ready_lean p (children a) (children w) b m
+ready-agrees p a w b m =
+    both refl (both (every-agrees a) (both (every-agrees w) (both refl (eq-agrees m 0))))
+
+pub post-path-agrees : (p e t c : Bool) → post_path p e t c ≡ path_lean p e t c
+post-path-agrees false e t c = refl
+post-path-agrees true false true c = refl
+post-path-agrees true false false c = refl
+post-path-agrees true true false c = refl
+post-path-agrees true true true true = refl
+post-path-agrees true true true false = refl
+
+pub update-entry-agrees : (old : Option ℕ) (spent : Bool) (new : Option ℕ) →
+    encode (update_entry old spent new) ≡ update_lean (encode old) spent (encode new)
+update-entry-agrees none spent new = refl
+update-entry-agrees (some x) true new = refl
+update-entry-agrees (some x) false new = refl
+
+abbrev nested : Type 0
+nested = LOption {0} (LOption {0} ℕ)
+
+abbrev entry-result : Option (Option ℕ) → nested
+entry-result none = Option-none-con
+entry-result (some x) = Option-some-con (encode x)
+
+abbrev choose-entry : Bool → nested → nested → nested
+choose-entry b a c = ite {0} {α = nested} (Eqᵖ {0} Bool b true)
+    ⦃h = inst_decidable_eq_bool b true⦄ a c
+
+entry-branch : {a c : Option (Option ℕ)} {x y : nested} (b : Bool) →
+    entry-result a ≡ x → entry-result c ≡ y →
+    entry-result (cond b a c) ≡ choose-entry b x y
+entry-branch false left right = right
+entry-branch true left right = left
+
+pub post-entry-agrees : (p : ℕ) (old : Option ℕ) (s c : Bool) (o r : Option ℕ) →
+    entry-result (post_entry p old s c o r) ≡ lookup_lean p (encode old) s c (encode o) (encode r)
+post-entry-agrees p old s c o r =
+    let l = update_entry old s o in
+    let h = update_entry old c r in
+    let branch : Bool → Bool → nested = λ a b. entry-result (cond a (some l) (cond b (some h) none)) in
+    ap (λ a. branch a (eqb p 2)) (eq-agrees p 1) ∙
+    ap (branch (Nat-beq p 1)) (eq-agrees p 2) ∙
+    entry-branch {a = some l} {c = cond (Nat-beq p 2) (some h) none} (Nat-beq p 1)
+      (ap (λ t. Option-some-con t) (update-entry-agrees old s o))
+      (entry-branch {a = some h} {c = none} (Nat-beq p 2)
+        (ap (λ t. Option-some-con t) (update-entry-agrees old c r)) refl)
+
+pub post-state-agrees : (U D : Type 0) (pre : LedgerState U D) (e : Effects U D)
+    (ok ev tag cert : Bool) →
+    select-state {U' = U} {D = D} pre e (post_path ok ev tag cert) ≡
+      ite {0} {α = LOption {0} (LedgerState U D)} (Eqᵖ {0} Bool ok true)
+        ⦃h = inst_decidable_eq_bool ok true⦄
+        (script-step {U' = U} {D = D} pre e ev tag cert) Option-none-con
+post-state-agrees U D pre e ok ev tag cert =
+    ap (select-state {U' = U} {D = D} pre e) (post-path-agrees ok ev tag cert) ∙
+    select-eq U D pre e ok ev tag cert
+
+abbrev cell : LOption {0} ℕ → Option ℕ
+cell Option-none-con = none
+cell (Option-some-con x) = some x
+
+cell-roundtrip : (a : LOption {0} ℕ) → encode (cell a) ≡ a
+cell-roundtrip Option-none-con = refl
+cell-roundtrip (Option-some-con x) = refl
+
+entry-for-labels : (p : ℕ) (x : LOption {0} ℕ) (s c : Bool) (o r : LOption {0} ℕ) →
+    entry-result (post_entry p (cell x) s c (cell o) (cell r)) ≡ lookup_lean p x s c o r
+entry-for-labels p x s c o r =
+    post-entry-agrees p (cell x) s c (cell o) (cell r) ∙
+    ap (λ n. lookup_lean p n s c (encode (cell o)) (encode (cell r))) (cell-roundtrip x) ∙
+    ap (λ n. lookup_lean p x s c n (encode (cell r))) (cell-roundtrip o) ∙
+    ap (λ n. lookup_lean p x s c o n) (cell-roundtrip r)
+
+abbrev member-key : LList {0} ℕ → ℕ → Bool
+member-key = List-contains {0} {α = ℕ} ⦃i1 = eq-nat⦄
+
+pub aligned-lookup-agrees :
+    (V : Type 0) (cv : Coded {0} V) (O : Type 0) (co : Coded {0} O)
+    (D : Type 0) (cd : Coded {0} D) (dec : DecidableEq {0} V) (ops : Operations V)
+    (pre : LedgerState (Lookup ℕ O) D) (p : Projection V O D) (b : Bundle V O)
+    (e : Bool) (n : LOption {0} Bool) (he : p.resolved.expected ≡ network e)
+    (hp : p.resolved.network ≡ Option-map {0, 0} {α = Bool} {β = ℕ} network n)
+    (label : O → ℕ) (k : ℕ) →
+    let mark = Option-map {0, 0} {α = O} {β = ℕ} label in
+    let path = aligned-path {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ {D = D} ⦃i1 = dec⦄ ops pre p b e n in
+    let out = generated {V' = V} {O = O} ⦃cO = co⦄ b.key b.ordinary k in
+    let ret = returned {V' = V} {O = O} b k in
+    entry-result (post_entry path (cell (mark (pre.utxo k)))
+      (member-key p.resolved.spending k) (member-key p.resolved.collateral k)
+      (cell (mark out)) (cell (mark ret))) ≡
+      Option-map {0, 0} {α = LedgerState (Lookup ℕ O) D} {β = LOption {0} ℕ}
+        (λ post. mark (post.utxo k))
+        (aligned-step {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ {D = D} ⦃i1 = dec⦄ ops pre p b)
+aligned-lookup-agrees V cv O co D cd dec ops pre p b e n he hp label k =
+    let mark = Option-map {0, 0} {α = O} {β = ℕ} label in
+    let path = aligned-path {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ {D = D} ⦃i1 = dec⦄ ops pre p b e n in
+    let out = generated {V' = V} {O = O} ⦃cO = co⦄ b.key b.ordinary k in
+    let ret = returned {V' = V} {O = O} b k in
+    entry-for-labels path (mark (pre.utxo k)) (member-key p.resolved.spending k)
+      (member-key p.resolved.collateral k) (mark out) (mark ret) ∙
+    aligned-cell V cv O co D cd dec ops pre p b e n he hp label k

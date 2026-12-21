@@ -90,3 +90,19 @@ cp rattle/src/lib.rt "$tmp/src/lib.rt"
 sed -i 's/resources_ok && outputs/resources_ok \&\& true/' "$tmp/src/lib.rt"
 grep -Fq 'resources_ok && true' "$tmp/src/lib.rt"
 reject resolved
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/every(withdrawals)/every(addresses)/' "$tmp/src/lib.rt"
+grep -Fq 'every(addresses) && every(addresses)' "$tmp/src/lib.rt"
+reject ledger_ready
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/if !declared { return 2; }/if !declared \&\& cert_ok { return 2; }/' "$tmp/src/lib.rt"
+grep -Fq 'if !declared && cert_ok' "$tmp/src/lib.rt"
+reject post_path
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i '/^pub fn update_entry(/,/^}/s/Some(x) => Some(x)/Some(_) => generated/' "$tmp/src/lib.rt"
+grep -Fq 'Some(_) => generated' "$tmp/src/lib.rt"
+reject update_entry
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/update_entry(old, collateral, returned)/update_entry(old, spent, returned)/' "$tmp/src/lib.rt"
+grep -Fq 'update_entry(old, spent, returned)' "$tmp/src/lib.rt"
+reject post_entry

@@ -287,3 +287,52 @@ pub fn resolved(inputs: bool, fee: Option<u64>, flight: u8,
         Some(_) => inputs && flight == 0 && treasury_ok && resources_ok && outputs,
     }
 }
+
+#[total]
+pub fn address_ok(expected: u64, actual: u64, attrs: Option<u64>) -> bool
+    ensures { result ≡ specs.address_ok expected actual attrs }
+{
+    if actual != expected { return false; }
+    match attrs {
+        None => true,
+        Some(size) => size <= 64,
+    }
+}
+
+#[total]
+pub fn ledger_ready(prior: bool, addresses: &[bool], withdrawals: &[bool],
+                    balanced: bool, mint_coin: u64) -> bool
+    ensures { result ≡ specs.ledger_ready prior addresses.now withdrawals.now balanced mint_coin }
+{
+    prior && every(addresses) && every(withdrawals) && balanced && mint_coin == 0
+}
+
+#[total]
+pub fn post_path(ready: bool, evaluated: bool, declared: bool, cert_ok: bool) -> u8
+    ensures { result ≡ specs.post_path ready evaluated declared cert_ok }
+{
+    if !ready || evaluated != declared { return 0; }
+    if !declared { return 2; }
+    if cert_ok { 1 } else { 0 }
+}
+
+#[total]
+pub fn update_entry(old: Option<u64>, spent: bool, generated: Option<u64>) -> Option<u64>
+    ensures { result ≡ specs.update_entry old spent generated }
+{
+    if spent { return generated; }
+    match old {
+        None => generated,
+        Some(x) => Some(x),
+    }
+}
+
+#[total]
+pub fn post_entry(path: u8, old: Option<u64>, spent: bool, collateral: bool,
+                  outputs: Option<u64>, returned: Option<u64>) -> Option<Option<u64>>
+    ensures { result ≡ specs.post_entry path old spent collateral outputs returned }
+{
+    if path == 1 { return Some(update_entry(old, spent, outputs)); }
+    if path == 2 { return Some(update_entry(old, collateral, returned)); }
+    None
+}

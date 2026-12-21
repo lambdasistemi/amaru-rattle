@@ -1,3 +1,5 @@
+import TransitionLinks
+import LedgerLinks
 import UTXOLinks
 import ResourceLinks
 import PreflightLinks
@@ -189,6 +191,53 @@ private def observeDomain : IO Unit := do
               let ok := ResolvedInputs.resolved i f c t r o
               IO.println s!"resolved {i} {tag} {c} {t} {r} {o} {ok}"
 
+private def observeLedger : IO Unit := do
+  for e in [0, 1] do
+    for n in [0, 1] do
+      for a in [none, some 0, some 63, some 64, some 65, some 18446744073709551615] do
+        let tag := (a.map toString).getD "-"
+        let ok := NodeSpec.Addresses.valid e ⟨n, a⟩
+        unless ok == LedgerDecision.address e n a do throw (IO.userError "address differs")
+        IO.println s!"address {e} {n} {tag} {ok}"
+  let bools := [false, true]
+  for p in bools do
+    for a in [:4] do
+      for w in [:4] do
+        for b in bools do
+          for m in [0, 1, 18446744073709551615] do
+            let flags := fun (x : Nat) => [x.testBit 0, x.testBit 1]
+            let ok := LedgerDecision.ready p (flags a) (flags w) b m
+            IO.println s!"ready {p} {a} {w} {b} {m} {ok}"
+    for e in bools do
+      for t in bools do
+        for c in bools do
+          let path := LedgerDecision.path p e t c
+          let pre : NodeSpec.Scripts.State Nat Nat := ⟨0, 10, 7, 4⟩
+          let effects : NodeSpec.Scripts.Effects Nat Nat := ⟨1, 2, 9, 3, 5, 6⟩
+          let post := if p then NodeSpec.Scripts.step pre effects e t c else none
+          let target := if path == 1 then some ⟨1, 13, 9, 10⟩
+            else if path == 2 then some ⟨2, 15, 7, 4⟩ else (none : Option (NodeSpec.Scripts.State Nat Nat))
+          unless post == target do throw (IO.userError "post-state differs")
+          IO.println s!"path {p} {e} {t} {c} {path}"
+
+private def observeLookup : IO Unit := do
+  let entries : List (Option Nat) := [none, some 0, some 1, some 18446744073709551615]
+  let cell := fun (v : Option Nat) => (v.map toString).getD "-"
+  for path in [0, 1, 2, 3, 255] do
+    for old in entries do
+      for s in [false, true] do
+        for c in [false, true] do
+          for o in entries do
+            for r in entries do
+              let result := MapDecision.lookup path old s c o r
+              let pre : NodeSpec.Transition.State Nat Nat := ⟨fun _ => old, 0, 0, 0⟩
+              let changes : NodeSpec.Map.Changes Nat Nat Nat :=
+                ⟨fun _ => s, fun _ => c, fun _ => o, fun _ => r, 0, 0, 0, 0⟩
+              let target := LedgerLinks.select pre (NodeSpec.Map.effects pre.utxo changes) path
+              unless result == target.map (fun post => post.utxo 0) do
+                throw (IO.userError "post-state lookup differs")
+              IO.println s!"lookup {path} {cell old} {s} {c} {cell o} {cell r} {result.isSome} {cell result.join}"
+
 def main : IO Unit := do
   let locks : List Nat := [0, 1, 2, 42, 18446744073709551614, 18446744073709551615]
   let endpoints := none :: locks.map some
@@ -203,6 +252,8 @@ def main : IO Unit := do
   observeOutputs
   observeResources locks
   observeDomain
+  observeLedger
+  observeLookup
   observeStake locks
   observeCollateral
   observeFees

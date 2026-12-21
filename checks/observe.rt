@@ -140,6 +140,52 @@ fn main() {
             }
         }
     }
+    for e in [0u64, 1] {
+        for n in [0u64, 1] {
+            for a in [None, Some(0u64), Some(63), Some(64), Some(65), Some(18446744073709551615)] {
+                println!("address {} {} {:?} {}", e, n, a, preflight::address_ok(e, n, a));
+            }
+        }
+    }
+    for p in [false, true] {
+        for a in [0u64, 1, 2, 3] {
+            for w in [0u64, 1, 2, 3] {
+                for b in [false, true] {
+                    for m in [0u64, 1, 18446744073709551615] {
+                        let aa = [a & 1 != 0, a & 2 != 0];
+                        let ww = [w & 1 != 0, w & 2 != 0];
+                        let ok = preflight::ledger_ready(p, &aa, &ww, b, m);
+                        println!("ready {} {} {} {} {} {}", p, a, w, b, m, ok);
+                    }
+                }
+            }
+        }
+        for e in [false, true] {
+            for t in [false, true] {
+                for c in [false, true] {
+                    println!("path {} {} {} {} {}", p, e, t, c, preflight::post_path(p, e, t, c));
+                }
+            }
+        }
+    }
+    let entries = [None, Some(0u64), Some(1), Some(18446744073709551615)];
+    for path in [0u8, 1, 2, 3, 255] {
+        for old in entries {
+            for s in [false, true] {
+                for c in [false, true] {
+                    for o in entries {
+                        for r in entries {
+                            let next = preflight::post_entry(path, old, s, c, o, r);
+                            let took_step = match next { None => false, Some(_) => true };
+                            let cell = match next { None => None, Some(x) => x };
+                            println!("lookup {} {:?} {} {} {:?} {:?} {} {:?}",
+                                     path, old, s, c, o, r, took_step, cell);
+                        }
+                    }
+                }
+            }
+        }
+    }
     // 0 absent, 1 base, 2 removed, 3 new, 4 withdrawn, 5 rebound.
     for view in [0u8, 1, 2, 3, 4, 5] {
         let present = view != 0 && view != 2;

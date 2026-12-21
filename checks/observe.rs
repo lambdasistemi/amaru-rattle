@@ -44,6 +44,7 @@ mod witness;
 mod outputs;
 mod resources;
 mod input_domain;
+mod ledger_adapter;
 mod collateral;
 mod fees_adapter;
 fn main() {
@@ -53,6 +54,7 @@ fn main() {
     outputs::observe();
     resources::observe();
     input_domain::observe();
+    ledger_adapter::observe();
     accounts::observe();
     collateral::observe();
     fees_adapter::observe_fees();

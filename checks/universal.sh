@@ -12,10 +12,10 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
-echo 'fbacec50599f590117ad0ce829becc83346aee9dfa5fe13b02d7847be780ac5a  rattle/src/lib.rt' | sha256sum -c -
+echo 'b1c7e1cb253072eee5fad87f511a739b7da9255c308b1f4ca240d5270f5484d9  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt,proofs/Invariants.antt} \
     Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
-(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoTreasury,CardanoResources,CardanoInputs,CardanoUTXO}.lean) > "$out/model.sha256"
+(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoTreasury,CardanoResources,CardanoInputs,CardanoUTXO,CardanoAddresses,CardanoValue,CardanoScripts,CardanoMap,CardanoTransition,CardanoResolution,CardanoAligned}.lean) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
 
@@ -51,6 +51,20 @@ claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees
         ml.UTXOLinks.{inputs_iff,fee_iff,run_iff,conditions_iff}
         ml.CardanoInputs.{distinct_count-eq,distinct_count_congr,NodeSpec-Inputs-check_iff}
         ml.CardanoUTXO.NodeSpec-UTXO-check_iff
+        ledger.Proof.{address-agrees,ready-agrees,post-path-agrees}
+        ml.LedgerDecision.{ordinary_iff,collateral_iff,LedgerDecision-refusal_iff}
+        ml.LedgerLinks.{address_iff,addresses_iff,ready_iff,select-eq,post_iff}
+        ml.CardanoAddresses.{valid_iff,NodeSpec-Addresses-check_iff,combined_iff}
+        ml.CardanoValue.{upper_mapped,failed_conversion,NodeSpec-Value-check_iff,all_iff}
+        ml.CardanoScripts.{NodeSpec-Scripts-step_iff,NodeSpec-Scripts-unique}
+        ledger.Proof.{update-entry-agrees,post-entry-agrees}
+        ml.TransitionLinks.{update-eq,TransitionLinks-lookup-eq,transition_eq,resolved-eq,resolved-lookup}
+        ml.CardanoMap.{entry_iff,preserved,removed,absent,none_iff,NodeSpec-Map-step_iff,NodeSpec-Map-target,NodeSpec-Map-deterministic}
+        ml.CardanoTransition.{NodeSpec-Transition-step_iff,NodeSpec-Transition-deterministic}
+        ml.CardanoResolution.{found_iff,NodeSpec-Resolution-step_iff,agrees}
+        ledger.Proof.{post-state-agrees,aligned-lookup-agrees}
+        ml.AlignedLinks.{state_eq,AlignedLinks-lookup-eq}
+        ml.CardanoAligned.{generated_iff,returned_iff,ordinary_at,return_alignment,withdrawal_at,totals,NodeSpec-Aligned-step_iff}
         ml.TimeLeaves.{start_iff,expire_iff}
         ml.CardanoStake.{register_iff,retire_iff,edit-price,delegate_iff,join_vote_iff})
 show=()
@@ -264,4 +278,50 @@ ANTT_CACHE_DIR="$out/resolved-cache" antt check -j 6 "$out/control/src" \
 test "$status" = 1
 # shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
 grep -F 'TypeMismatch: in `resolved-agrees`' "$out/resolved-control.log"
-echo 'Eleven coordinated changes failed at the expected bridge statements.'
+cp rattle/src/lib.rt "$control/src/lib.rt"
+cp rattle/specs/Lib.antt "$control/specs/Lib.antt"
+sed -i 's/mint_coin == 0/mint_coin == mint_coin/' "$control/src/lib.rt"
+sed -i '/^ledger_ready /s/eqb m 0/eqb m m/' "$control/specs/Lib.antt"
+grep -Fq 'mint_coin == mint_coin' "$control/src/lib.rt"
+grep -Fq 'b && eqb m m' "$control/specs/Lib.antt"
+checks/prove.sh "$toolchain" "//${control##*/}:preflight" > "$out/ready-build.log" 2>&1 || {
+    tail -20 "$out/ready-build.log"; exit 1;
+}
+cp "$control/specs/Lib.antt" "$out/control/src/Contract.antt"
+status=0
+ANTT_CACHE_DIR="$out/ready-cache" antt check -j 6 "$out/control/src" \
+    > "$out/ready-control.log" 2>&1 || status=$?
+test "$status" = 1
+# shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
+grep -F 'TypeMismatch: in `ready-agrees`' "$out/ready-control.log"
+cp rattle/src/lib.rt "$control/src/lib.rt"
+cp rattle/specs/Lib.antt "$control/specs/Lib.antt"
+sed -i '/^pub fn post_entry(/,/^}/s/^    None$/    Some(None)/' "$control/src/lib.rt"
+sed -i '/^post_entry path /,$s/returned)) None)/returned)) (Some None))/' "$control/specs/Lib.antt"
+grep -Fxq '    Some(None)' "$control/src/lib.rt"
+grep -Fq 'returned)) (Some None))' "$control/specs/Lib.antt"
+checks/prove.sh "$toolchain" "//${control##*/}:preflight" > "$out/entry-build.log" 2>&1 || {
+    tail -20 "$out/entry-build.log"; exit 1;
+}
+cp "$control/specs/Lib.antt" "$out/control/src/Contract.antt"
+status=0
+ANTT_CACHE_DIR="$out/entry-cache" antt check -j 6 "$out/control/src" \
+    > "$out/entry-control.log" 2>&1 || status=$?
+test "$status" = 1
+# shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
+grep -F 'TypeMismatch: in `post-entry-agrees`' "$out/entry-control.log"
+echo 'Thirteen coordinated changes failed at the expected bridge statements.'
+
+# Hold the contracts fixed and change only a single argument of each state claim.
+cp rattle/specs/Lib.antt "$out/control/src/Contract.antt"
+reject_claim() {
+    local claim=$1 change=$2 status=0
+    sed "$change" Bridge.antt > "$out/control/src/Proof.antt"
+    test "$(diff -U0 Bridge.antt "$out/control/src/Proof.antt" | grep -c '^+[^+]' || true)" = 1
+    ANTT_CACHE_DIR="$out/$claim-cache" antt check -j 6 "$out/control/src" \
+        > "$out/$claim-control.log" 2>&1 || status=$?
+    test "$status" = 1
+    grep -F "TypeMismatch: in \`$claim\`" "$out/$claim-control.log"
+}
+reject_claim post-state-agrees '/^pub post-state-agrees :/,/^post-state-agrees U /s/pre e ev tag cert)/pre e ev tag false)/'
+reject_claim aligned-lookup-agrees '/^pub aligned-lookup-agrees :/,/^aligned-lookup-agrees V /s/member-key p.resolved.spending k/member-key p.resolved.collateral k/'
