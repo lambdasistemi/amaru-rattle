@@ -12,7 +12,7 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
-echo 'b39515511853c7116e276cbd2f7eb9811f036a3b7bb783ca0452342e2cfb381c  rattle/src/lib.rt' | sha256sum -c -
+echo '43e457c9bb4bd00c22bed3ae8b4652a98450fa7698d921401dec3b6df746082f  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt} \
     Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
 (cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake}.lean) > "$out/model.sha256"
@@ -28,9 +28,9 @@ printf 'pub mod Contract\npub mod Proof\n' > "$out/bridge/src/Lib.antt"
 cp rattle/specs/Lib.antt "$out/bridge/src/Contract.antt"
 cp Bridge.antt "$out/bridge/src/Proof.antt"
 ANTT_CACHE_DIR="$out/cache" antt check -j 6 "$out/bridge/src" 2>&1 | tee "$out/bridge.log"
-claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees,expire-agrees,register-agrees,retire-agrees}
+claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees,expire-agrees,register-agrees,retire-agrees,delegate-agrees,join-vote-agrees}
         ml.TimeLeaves.{start_iff,expire_iff}
-        ml.CardanoStake.{register_iff,retire_iff,edit_price})
+        ml.CardanoStake.{register_iff,retire_iff,edit_price,delegate_iff,join_vote_iff})
 show=()
 for name in "${claims[@]}"; do show+=(--show "$name"); done
 antt-core --kernel both -j 6 --allow-native-ext nat \
@@ -107,4 +107,21 @@ ANTT_CACHE_DIR="$out/retire-cache" antt check -j 6 "$out/control/src" \
 test "$status" = 1
 # shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
 grep -F 'TypeMismatch: in `retire-agrees`' "$out/retire-control.log"
-echo 'Three coordinated changes failed at the expected bridge statements.'
+# An absent credential must stay rejected even if the contract and implementation agree.
+cp rattle/src/lib.rt "$control/src/lib.rt"
+cp rattle/specs/Lib.antt "$control/specs/Lib.antt"
+sed -i '/^pub fn delegate(/,/^}/s/else { None }/else { Some(no_confidence) }/' "$control/src/lib.rt"
+sed -i 's/^delegate false _ = None$/delegate false v = Some v/' "$control/specs/Lib.antt"
+grep -q 'else { Some(no_confidence) }' "$control/src/lib.rt"
+grep -q '^delegate false v = Some v$' "$control/specs/Lib.antt"
+checks/prove.sh "$toolchain" "//${control##*/}:preflight" > "$out/delegate-build.log" 2>&1 || {
+    tail -20 "$out/delegate-build.log"; exit 1;
+}
+cp "$control/specs/Lib.antt" "$out/control/src/Contract.antt"
+status=0
+ANTT_CACHE_DIR="$out/delegate-cache" antt check -j 6 "$out/control/src" \
+    > "$out/delegate-control.log" 2>&1 || status=$?
+test "$status" = 1
+# shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
+grep -F 'TypeMismatch: in `delegate-agrees`' "$out/delegate-control.log"
+echo 'Four coordinated changes failed at the expected bridge statements.'

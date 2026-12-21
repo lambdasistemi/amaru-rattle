@@ -4,14 +4,15 @@
 
 This project translates selected [Amaru](https://github.com/pragma-org/amaru)
 rules into Rattle and proves that their contracts agree with a Lean model.
-The [shared Cardano model](https://github.com/lambdasistemi/cardano-lean/tree/11b8899f885dce81651a6b41c81432a9a1f567f6)
+The [shared Cardano model](https://github.com/lambdasistemi/cardano-lean/tree/2563afe497a2fba986cf11d4c54a626507e03e3b)
 supplies interval, native-script and stake account semantics. Its
-[Conway proofs](https://github.com/lambdasistemi/cardano-lean/tree/11b8899f885dce81651a6b41c81432a9a1f567f6#correspondence-with-the-conway-specification)
-check those five rules against the pinned Agda specification. The shared
+[Conway proofs](https://github.com/lambdasistemi/cardano-lean/tree/2563afe497a2fba986cf11d4c54a626507e03e3b#correspondence-with-the-conway-specification)
+check those six rules against the pinned Agda specification. The shared
 project checks that step separately. This repository
 owns the Amaru adapters, guard order, error codes, Rattle contracts and
 their proofs. [Milestone 1](M1.md) covers native-script start and expiry.
 [Milestone 2](M2.md) covers stake registration and refunds.
+[Milestone 3](M3.md) covers voting with and without registration.
 
 See [AGENTS.md](AGENTS.md) to reproduce the proofs and contribute a theorem.
 
@@ -48,7 +49,7 @@ Code 0 means all three checks passed. These codes belong to the translation.
 For example, slot 42 is outside the interval [20, 42). If the transaction is
 also too large, the result is 2. A wrong network takes precedence over both.
 
-[The Lean interval rule](https://github.com/lambdasistemi/cardano-lean/blob/11b8899f885dce81651a6b41c81432a9a1f567f6/lean/CardanoInterval.lean) contains just the membership test,
+[The Lean interval rule](https://github.com/lambdasistemi/cardano-lean/blob/2563afe497a2fba986cf11d4c54a626507e03e3b/lean/CardanoInterval.lean) contains just the membership test,
 its inductive definition and their equivalence. [Lean preflight](lean/AmaruInterval.lean)
 models the three decisions and the order of refusals. Values are already
 decoded. False represents Testnet and true represents Mainnet. The proof
@@ -68,6 +69,10 @@ a registered account, zero rewards and the refund recorded in that account.
 [M2](M2.md) explains how the Rust observer obtains the account after earlier
 in-block changes and how the proofs handle legacy deposits.
 
+For Abstain or No Confidence, delegation requires an existing account.
+Combined registration requires an absent account and the exact deposit.
+[M3](M3.md) explains why the certificate tag still matters at a zero price.
+
 ## Prove
 
 [Rattle](rattle/src/lib.rt) proves its six total functions satisfy their
@@ -84,23 +89,26 @@ the correspondence for every representable input.
 | `expire-agrees` | Rattle and Lean agree on expiry for every optional upper endpoint. |
 | `register-agrees` | Accept exactly the fresh, correctly priced registration and return the new account. |
 | `retire-agrees` | Compare removal with the full Lean edit, including the distinction between rejection and removal. |
+| `delegate-agrees` | Overwrite the vote on an existing account, preserving rewards and deposit. |
+| `join-vote-agrees` | Set the vote when registering at the current price. |
 
 The comparison depends on the Rattle frontend, the Lean translation and native
 natural-number evaluation. The interval, start and expiry equalities use no axioms. The other
-four statements and the five exported Lean theorems use excluded middle. CI checks the dependencies of each theorem.
+six statements and the seven exported Lean theorems use excluded middle. CI checks the dependencies of each theorem.
 
 **What remains empirical.** The [Rust comparison](checks/observe.rs) runs
-18,816 preflight cases, 588 time decisions and [16,848 stake decisions](M2.md) against extracted Amaru
+18,816 preflight cases, 588 time decisions, [16,848 stake edits](M2.md) and
+[18,144 vote edits](M3.md) against extracted Amaru
 functions with scalar adapters. It also
 compiles the Rattle function bodies with Rust after removing the annotations
 and compares the error payloads. These comparisons do not prove equivalence
 to the original Rust node, its decoding, or a linked binary.
 
-Seven controls check the proof boundary. Changing the upper bound to inclusive
+Nine controls check the proof boundary. Changing the upper bound to inclusive
 must fail the Rattle proof. Changing the size error code in both the program
 and its contract must pass Rattle and fail the Lean correspondence proof.
 [M1](M1.md) describes the two native-script controls. [M2](M2.md) covers
-the three stake controls.
+the three registration and refund controls. [M3](M3.md) adds two vote controls.
 
 ## Keep the translation pinned
 
@@ -122,7 +130,7 @@ the surrounding ledger behavior.
 
 ## Feed back
 
-The [time](M1.md#review-note-for-amaru) and [stake](M2.md#review-note-for-amaru) notes record the precise claims.
+The [time](M1.md#review-note-for-amaru), [stake](M2.md#review-note-for-amaru) and [vote](M3.md#review-note-for-amaru) notes record the precise claims.
 The Amaru team will define how it wants to receive and use these results.
 The source manifest, executable comparison, proof statements and limitations
 are available for that discussion. No upstream change is implied.

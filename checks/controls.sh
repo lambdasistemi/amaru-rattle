@@ -30,3 +30,7 @@ cp rattle/src/lib.rt "$tmp/src/lib.rt"
 sed -i 's/rewards == 0/rewards < 2/' "$tmp/src/lib.rt"
 grep -q 'rewards < 2' "$tmp/src/lib.rt"
 reject retire
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/delegate(true, no_confidence)/delegate(true, !no_confidence)/' "$tmp/src/lib.rt"
+grep -q 'delegate(true, !no_confidence)' "$tmp/src/lib.rt"
+reject join

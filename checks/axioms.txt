@@ -15,3 +15,5 @@
 'NodeSpec.Stake.register_iff' depends on axioms: [propext]
 'NodeSpec.Stake.retire_iff' depends on axioms: [propext, Quot.sound]
 'NodeSpec.Stake.edit_price' depends on axioms: [propext]
+'NodeSpec.Stake.delegate_iff' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Stake.join_vote_iff' depends on axioms: [propext]

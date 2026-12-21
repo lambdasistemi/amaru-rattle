@@ -9,7 +9,7 @@ allowed = {
     ],
     "TimeLeaves.lean": ["start", "expire", "start_iff", "expire_iff"],
     "TimeLinks.lean": ["start_eval", "expire_eval", "start_valid", "expire_valid"],
-    "Observe.lean": ["main"],
+    "Observe.lean": ["observeStake", "main"],
     "Axioms.lean": [],
 }
 root = Path("lean")
@@ -17,7 +17,7 @@ if {p.name for p in root.glob("*.lean")} != set(allowed):
     raise SystemExit("Unexpected Lean file. Review the public scope.")
 for file, names in allowed.items():
     text = (root / file).read_text()
-    actual = re.findall(r"^\s*(?:def|theorem|lemma|inductive|abbrev|structure|axiom|opaque)\s+(\w+)", text, re.M)
+    actual = re.findall(r"^\s*(?:private\s+)?(?:def|theorem|lemma|inductive|abbrev|structure|axiom|opaque)\s+(\w+)", text, re.M)
     if actual != names or re.search(r"\b(sorry|admit|axiom)\b", text):
         raise SystemExit(f"Review the declarations in {file}: {actual}")
-print("Lean inventory matches preflight and script time checks.")
+print("Lean inventory matches preflight, script time and stake checks.")

@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify the contracts, compare the pinned Rust functions and run all seven controls
+      - name: Verify the contracts, compare the pinned Rust functions and run all nine controls
         run: |
           set -euo pipefail
           nix run --no-update-lock-file .
@@ -44,14 +44,15 @@ jobs:
           mkdir evidence
           cp .work/proofs.*/{preflight-agrees,interval-agrees,includes-iff,start-agrees,expire-agrees}.txt evidence/
           cp .work/proofs.*/{register-agrees,retire-agrees,register_iff,retire_iff,edit_price}.txt evidence/
+          cp .work/proofs.*/{delegate-agrees,join-vote-agrees,delegate_iff,join_vote_iff}.txt evidence/
           cp .work/proofs.*/{start_iff,expire_iff,observations,controls}.txt evidence/
           cp .work/proofs.*/model.sha256 checks/axioms.txt flake.lock evidence/
           git rev-parse HEAD > evidence/commit.txt
           cp .work/proofs.*/sources.sha256 pins/* evidence/
           {
             echo '## Preflight, native-script time and stake edits'
-            echo 'Both AnTT kernels checked seven bridge statements and five translated Lean theorems.'
-            echo 'Rust was sampled on 18,816 preflight cases, 588 time decisions and 16,848 stake decisions. Whole-node equivalence remains open.'
+            echo 'Both AnTT kernels checked nine bridge statements and seven translated Lean theorems.'
+            echo 'Rust was sampled on 18,816 preflight cases, 588 time decisions and 34,992 stake decisions. Whole-node equivalence remains open.'
             for file in evidence/*.txt; do
               echo '~~~'
               cat "$file"

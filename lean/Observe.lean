@@ -29,6 +29,21 @@ private def observeStake (amounts : List Nat) : IO Unit := do
               | none => "false"
               | _ => "invalid-state"
             IO.println s!"retire {row} {removed}"
+            for nc in [false, true] do
+              let v : Vote := if nc then .noConfidence else .abstain
+              let selected := fun action deposit balance => match edit p current action with
+                | none => "-"
+                | some (some ⟨x, y, some chosen⟩) =>
+                  if x == deposit && y == balance then
+                    match chosen with
+                    | .abstain => "false"
+                    | .noConfidence => "true"
+                  else "invalid-state"
+                | _ => "invalid-state"
+              if d == 0 then
+                let balance := if view == 3 || view == 4 then 0 else rewards
+                IO.println s!"delegate {row} {nc} {selected (.delegate v) stored balance}"
+              IO.println s!"join {row} {nc} {selected (.joinVote d v) p 0}"
 
 def main : IO Unit := do
   let locks : List Nat := [0, 1, 2, 42, 18446744073709551614, 18446744073709551615]

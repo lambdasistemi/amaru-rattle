@@ -29,6 +29,14 @@ fn main() {
                         }
                         println!("retire {} {} {} {} {} {}", view, p, stored, rewards, d,
                                  preflight::retire(deposit, balance, d));
+                        for nc in [false, true] {
+                            if d == 0 {
+                                println!("delegate {} {} {} {} {} {} {:?}", view, p, stored, rewards, d,
+                                         nc, preflight::delegate(present, nc));
+                            }
+                            println!("join {} {} {} {} {} {} {:?}", view, p, stored, rewards, d,
+                                     nc, preflight::join_vote(present, p, d, nc));
+                        }
                     }
                 }
             }

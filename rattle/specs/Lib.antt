@@ -36,3 +36,11 @@ register false p d = cond (eqb d p) (Some p) None
 abbrev pub retire : Option ℕ → ℕ → ℕ → Bool
 retire None _ _ = false
 retire (Some d) rewards refund = eqb rewards 0 && eqb refund d
+
+abbrev pub delegate : Bool → Bool → Option Bool
+delegate true v = Some v
+delegate false _ = None
+
+abbrev pub join_vote : Bool → ℕ → ℕ → Bool → Option Bool
+join_vote true _ _ _ = None
+join_vote false p d v = cond (eqb d p) (Some v) None

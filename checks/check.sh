@@ -50,6 +50,6 @@ done
 test -f "$results/left-out.tsv" && test -f "$results/out/fail.tsv" || exit 1
 test ! -s "$results/left-out.tsv"
 test ! -s "$results/out/fail.tsv"
-for theorem in register_iff retire_iff edit_price; do
+for theorem in register_iff retire_iff edit_price delegate_iff join_vote_iff; do
   grep -Fq "\"lean\":\"NodeSpec.Stake.$theorem\",\"kind\":\"thm\"" "$results/out/draft/CardanoStake.jsonl"
 done

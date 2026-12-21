@@ -4,9 +4,10 @@ from native.Bool use leb, eqb
 from std.Bool use Bool, false, true, cond, ◌&&◌
 from std.Option use Option, some, none
 from std.Path use ap, refl, sym, ◌≡◌, ◌∙◌
-from ledger.Contract use classify, lower, upper, matches, starts, expires, register, retire
+from ledger.Contract use classify, lower, upper, matches, starts, expires, register, retire, delegate, join_vote
 from ml.TimeLeaves use TimeLeaves-start, expire
-from ml.CardanoStake use Account, Account-mk, NodeSpec-Stake-edit as edit, Action-register, Action-retire
+from ml.CardanoStake use Account, Account-mk, NodeSpec-Stake-edit as edit, Action-register, Action-retire,
+    NodeSpec-Stake-Vote as Vote, Vote-abstain, Vote-no_confidence, Action-delegate, Action-join_vote
 from ml.Base.Prop use Ω
 from ml.Base.Nat use Nat-ble, Nat-beq
 from ml.Base.Explicit use Eqᵖ, Andᵖ
@@ -172,3 +173,42 @@ retire-agrees (some a) p d =
     ap (λ b. remove (Nat-beq r 0 && b)) (eq-agrees d x) ∙
     ap remove (and-agrees (Nat-beq r 0) (Nat-beq d x)) ∙
     choose-edit (Andᵖ u v) test.decide test.reflects_decide (Option-some-con Option-none-con)
+
+-- Both special DReps need no lookup of a credential. false denotes Abstain.
+abbrev target : Bool → Vote
+target false = Vote-abstain
+target true = Vote-no_confidence
+
+abbrev set-vote : Option Account → Option Bool → Edit
+set-vote none none = Option-none-con
+set-vote none (some v) = Option-some-con (Option-some-con
+    (Account-mk 0 0 (Option-some-con (target v))))
+set-vote (some _) none = Option-none-con
+set-vote (some old) (some v) = Option-some-con (Option-some-con
+    (Account-mk old.deposit old.rewards (Option-some-con (target v))))
+
+pub delegate-agrees : (a : Option Account) (p : ℕ) (v : Bool) →
+    set-vote a (delegate (present a) v) ≡ edit p (encode a) (Action-delegate (target v))
+delegate-agrees none p v = refl
+delegate-agrees (some old) p v = refl
+
+abbrev with-vote : ℕ → Bool → Edit
+with-vote p v = Option-some-con (Option-some-con
+    (Account-mk p 0 (Option-some-con (target v))))
+
+abbrev enroll : ℕ → Option Bool → Edit
+enroll p none = Option-none-con
+enroll p (some v) = with-vote p v
+
+enroll-choice : (b : Bool) (p : ℕ) (v : Bool) →
+    enroll p (cond b (some v) none) ≡ cond b (with-vote p v) Option-none-con
+enroll-choice true p v = refl
+enroll-choice false p v = refl
+
+pub join-vote-agrees : (a : Option Account) (p d : ℕ) (v : Bool) →
+    enroll p (join_vote (present a) p d v) ≡ edit p (encode a) (Action-join_vote d (target v))
+join-vote-agrees (some old) p d v = refl
+join-vote-agrees none p d v =
+    enroll-choice (eqb d p) p v ∙
+    ap (λ b. cond b (with-vote p v) Option-none-con) (eq-agrees d p) ∙
+    choose-edit (Eqᵖ {0} ℕ d p) (Nat-beq d p) (Nat-dec_eq d p).reflects_decide (with-vote p v)

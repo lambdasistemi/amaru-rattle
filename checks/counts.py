@@ -13,17 +13,23 @@ preflight = Counter()
 stake = set(product(map(str, range(6)), locks, locks, locks, locks))
 expected = {(rule, *key) for key in stake for rule in ("register", "retire", "legacy")
             if rule != "legacy" or key[-1] == "0"}
-decisions = {rule: Counter() for rule in ("register", "retire", "legacy")}
+votes = ("delegate", "join")
+expected.update((rule, *key, target) for key in stake for rule in votes for target in ("false", "true")
+                if rule != "delegate" or key[-1] == "0")
+decisions = {rule: Counter() for rule in ("register", "retire", "legacy", *votes)}
 for line in Path(sys.argv[1]).read_text().splitlines():
     fields = line.split()
     if fields[0] in decisions:
-        rule, view, price, stored, rewards, amount, result = fields
+        rule, view, price, stored, rewards, amount, *target, result = fields
         key = tuple(fields[:-1])
         if key not in expected:
             raise SystemExit(f"Unexpected or repeated stake decision {line}")
         expected.remove(key)
         present = view not in ("0", "2")
-        if rule == "retire":
+        if rule in votes:
+            ok = present if rule == "delegate" else (not present and price == amount)
+            wanted = target[0] if ok else "-"
+        elif rule == "retire":
             ok = present and (view in ("3", "4") or rewards == "0") and amount == stored
             wanted = str(ok).lower()
         else:

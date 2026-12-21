@@ -32,6 +32,8 @@ The missing-upper-bound mutation passed Rattle and failed expire-agrees.
 Rattle rejected allowing a deposit above the price.
 Rattle rejected retirement with one unit of rewards.
 Approving removal of an absent account passed Rattle and failed retire-agrees.
+Approving delegation for an absent account passed Rattle and failed delegate-agrees.
+Rattle rejected reversing the special vote in a combined registration.
 EOF
 cat "$out/controls.txt"
 echo "Verified preflight, native-script time and stake edits. Evidence in $out"

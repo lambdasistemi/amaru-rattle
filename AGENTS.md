@@ -24,7 +24,7 @@ with your own suffix. Read the statement and axiom dependencies in each
 1. Locate the Rust rule at the revision in [pins/amaru.json](pins/amaru.json).
    Describe the inputs, assumptions and expected result, including which
    error wins when several guards fail. Give a boundary example.
-2. Keep the model limited to the rule being proved. [CardanoInterval.lean](https://github.com/lambdasistemi/cardano-lean/blob/11b8899f885dce81651a6b41c81432a9a1f567f6/lean/CardanoInterval.lean)
+2. Keep the model limited to the rule being proved. [CardanoInterval.lean](https://github.com/lambdasistemi/cardano-lean/blob/2563afe497a2fba986cf11d4c54a626507e03e3b/lean/CardanoInterval.lean)
    defines interval membership. [AmaruInterval.lean](lean/AmaruInterval.lean)
    models the decoded guards and their order. [TimeLinks.lean](lean/TimeLinks.lean)
    relates the translated predicates to the shared native-script model. Preserve existing statements
@@ -63,7 +63,7 @@ assembles a fresh Lake project with the pinned modules. Keep Amaru-specific
 behavior here. The scalar time rules cross the AnTT boundary. The
 recursive evaluator and its links are checked separately in Lean.
 [Stake account edits](M2.md) cross directly, including both levels of
-optional output. Review the extractor and the distinction between failed
+optional output. [Special votes](M3.md) also require checking the target. Review the extractor and the distinction between failed
 and successful edits whenever an upstream method changes.
 
 ## Review a changed export
@@ -102,7 +102,7 @@ the artifact copy in [CI](.github/workflows/ci.yml) and the README table.
 
 For changed behavior, extend `checks/observe.rs`, `checks/observe.rt` and
 `lean/Observe.lean` together. Review sample counts. Run `nix run .` and check
-all seven controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
+all nine controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
 error change must pass Rattle and fail the bridge.
 
 Open a PR against [lambdasistemi/amaru-rattle main](https://github.com/lambdasistemi/amaru-rattle/pulls)

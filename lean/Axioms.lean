@@ -19,3 +19,5 @@ import AmaruInterval
 #print axioms NodeSpec.Stake.register_iff
 #print axioms NodeSpec.Stake.retire_iff
 #print axioms NodeSpec.Stake.edit_price
+#print axioms NodeSpec.Stake.delegate_iff
+#print axioms NodeSpec.Stake.join_vote_iff

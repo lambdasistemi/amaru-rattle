@@ -19,7 +19,8 @@ certs = (dst / "certificates.rs").read_text()
 certs = one(certs, r"^fn execute_one<C>.*?^}")
 arms = [one(certs, rf"^        Certificate::{variant}\({args}\) => \{{\n.*?^        \}}")
         for variant, args in [("StakeRegistration", "credential"), ("Reg", "credential, deposit"),
-                              ("UnReg", "credential, refund")]]
+                              ("UnReg", "credential, refund"), ("VoteDeleg", "credential, drep"),
+                              ("VoteRegDeleg", "credential, drep, coin")]]
 (dst / "stake_arms.rs").write_text("match cert {\n" + "\n".join(arms) + "\n}\n")
 
 validation = (dst / "validation.rs").read_text()
@@ -27,12 +28,12 @@ lookup = one(validation, r"^impl AccountsSlice for DefaultValidationContext \{.*
 accounts = one(validation, r"^impl AccountsSliceMut for DefaultValidationContext \{.*?^\}")
 (dst / "stake_methods.rs").write_text(
     lookup + "\nimpl AccountsSliceMut for DefaultValidationContext {\n" +
-    method(accounts, "register") + "\n" + method(accounts, "unregister") + "\n}\n")
+    method(accounts, "register") + "\n" + method(accounts, "delegate_vote") + "\n" + method(accounts, "unregister") + "\n}\n")
 
 diff = (dst / "diff_bind.rs").read_text()
 (dst / "diff_methods.rs").write_text(
     "impl<K: Ord, L, R, V> Diff<K, L, R, V> {\n" +
-    method(diff, "register") + "\n" + method(diff, "unregister") + "\n}\n")
+    method(diff, "register") + "\n" + method(diff, "bind_right") + "\n" + method(diff, "unregister") + "\n}\n")
 # Keep the entire optional-binding implementation except for the serde derives.
 reset = (dst / "resettable.rs").read_text()
 if reset.count(", serde::Serialize, serde::Deserialize") != 1:
