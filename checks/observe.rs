@@ -44,6 +44,7 @@ mod collateral;
 mod fees_adapter;
 fn main() {
     observe_time();
+    observe_native();
     accounts::observe();
     collateral::observe();
     fees_adapter::observe_fees();
@@ -160,6 +161,51 @@ fn observe_time() {
                 );
                 println!("start {lock} {} {} {start}", tag(lo), tag(hi));
                 println!("expire {lock} {} {} {expire}", tag(lo), tag(hi));
+            }
+        }
+    }
+}
+
+#[derive(Clone)]
+enum Native {
+    VerificationKey(u64),
+    All(Vec<Native>),
+    Any(Vec<Native>),
+    AtLeast(i64, Vec<Native>),
+    InvalidBefore(u64),
+    InvalidAfter(u64),
+}
+
+impl Native {
+    fn eval(&self, verification_key_hashes: &std::collections::BTreeSet<u64>,
+            validity_interval: ValidityInterval) -> bool {
+        include!("native_eval.rs")
+    }
+}
+
+fn observe_native() {
+    use Native::*;
+    let keys = std::collections::BTreeSet::from([1u64]);
+    let eval = |s: Native| s.eval(&keys, ValidityInterval::new(None, None));
+    for len in 0..7 {
+        for mask in 0u64..(1u64 << len) {
+            let scripts: Vec<_> = (0..len).map(|i| VerificationKey((mask >> i) & 1)).collect();
+            let children: Vec<_> = scripts.iter().map(|s| eval(s.clone())).collect();
+            let all = All(scripts.clone());
+            let any = Any(scripts.clone());
+            let every = eval(all.clone());
+            let one = eval(any.clone());
+            let count = children.iter().filter(|&&b| b).count();
+            assert_eq!(count, pure::successes(&children));
+            assert_eq!(every, pure::every(&children));
+            assert_eq!(one, pure::any_child(&children));
+            for n in [i64::MIN, -1, 0, 1, 2, 3, 4, 5, 6, 7, i64::MAX] {
+                let t = AtLeast(n, scripts.clone());
+                let threshold = eval(t.clone());
+                let nested = eval(AtLeast(2, vec![all.clone(), any.clone(), t]));
+                assert_eq!(threshold, pure::at_least(n.max(0) as u64, &children));
+                assert_eq!(nested, pure::at_least(2, &[every, one, threshold]));
+                println!("native {len} {mask} {n} {count} {every} {one} {threshold} {nested}");
             }
         }
     }

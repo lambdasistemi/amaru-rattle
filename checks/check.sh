@@ -42,7 +42,7 @@ cmp "$tmp/rust" "$tmp/lean"
 "$tmp/sample" | sed -E 's/Some\(([^)]*)\)/\1/g; s/None/-/g' > "$tmp/rattle"
 cmp "$tmp/rattle" "$tmp/lean"
 python3 checks/counts.py "$tmp/lean" | tee "$(dirname "$results")/observations.txt"
-lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees
+lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren
 manifest="$PWD/pins/translation.sha256"
 (cd "$results/tree/src" && sha256sum --check "$manifest")
 for theorem in includes_eq accepts_iff refusal_iff preflight_iff first_error; do
@@ -65,3 +65,6 @@ for theorem in check_iff empty_iff nonempty_iff linear_iff; do
   grep -Fq "\"lean\":\"NodeSpec.Fees.$theorem\",\"kind\":\"thm\"" "$results/out/draft/CardanoFees.jsonl"
 done
 grep -Fq '"lean":"AmaruFees.validate_iff","kind":"thm"' "$results/out/draft/AmaruFees.jsonl"
+for theorem in successes_eq every_eq one_eq threshold_eq; do
+  grep -Fq "\"lean\":\"NativeChildren.$theorem\",\"kind\":\"thm\"" "$results/out/draft/NativeChildren.jsonl"
+done

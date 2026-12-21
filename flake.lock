@@ -3,11 +3,11 @@
     "model": {
       "flake": false,
       "locked": {
-        "lastModified": 1797875169,
-        "narHash": "sha256-Dq8hojgdGOCIXze5mIWUVCcSaFXVOKfnwHpsmUVgZ2A=",
+        "lastModified": 1797876118,
+        "narHash": "sha256-C1a0cPyMG76TA9FbxmlIlXb5AcKoM32iKi5zUDJdIj0=",
         "ref": "refs/heads/main",
-        "rev": "98ca5338a9aab4b031bcf52a655b1d310cd0c915",
-        "revCount": 6,
+        "rev": "73e355f6548086810b0df5490da4929f49de4721",
+        "revCount": 7,
         "type": "git",
         "url": "https://github.com/lambdasistemi/cardano-lean.git"
       },

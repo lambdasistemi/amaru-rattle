@@ -1,3 +1,5 @@
+from std.List use List, [], ◌∷◌
+from native.List use length
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌/◌, ◌-◌
 from native.Bool use leb, ltb, eqb
 from std.Bool use Bool, cond, not, false, true, ◌&&◌
@@ -73,3 +75,19 @@ pays_size_fee bytes slope fixed paid = leb (size_fee bytes slope fixed) paid
 abbrev pub fees : ℕ → ℕ → Bool → Bool → Bool → Bool → ℕ → Option ℕ → Option ℕ → ℕ → Option ℕ
 fees required paid active k p a i r d q =
     cond (leb required paid) (cond active (collateral k p a i r d paid q) (Some 0)) None
+abbrev pub successes : List Bool → ℕ
+successes [] = 0
+successes (x ∷ xs) = cond x 1 0 + successes xs
+
+
+abbrev pub signed_by : Bool → Bool
+signed_by member = member
+
+abbrev pub every : List Bool → Bool
+every xs = eqb (successes xs) (length xs)
+
+abbrev pub any_child : List Bool → Bool
+any_child xs = leb 1 (successes xs)
+
+abbrev pub at_least : ℕ → List Bool → Bool
+at_least required xs = leb required (successes xs)

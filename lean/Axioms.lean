@@ -1,3 +1,4 @@
+import NativeLinks
 import AmaruFees
 import AmaruCollateral
 import CardanoStake
@@ -32,3 +33,10 @@ import AmaruInterval
 #print axioms NodeSpec.Fees.nonempty_iff
 #print axioms NodeSpec.Fees.linear_iff
 #print axioms AmaruFees.validate_iff
+#print axioms NativeChildren.successes_eq
+#print axioms NativeChildren.every_eq
+#print axioms NativeChildren.one_eq
+#print axioms NativeChildren.threshold_eq
+#print axioms NativeLinks.run_eval
+#print axioms NativeLinks.run_valid
+#print axioms NativeLinks.run_stronger

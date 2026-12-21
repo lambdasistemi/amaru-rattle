@@ -163,3 +163,44 @@ pub fn fees(minimum: u64, paid: u64, active: bool, keys: bool, present: bool, ba
     }
     collateral(keys, present, balanced, inputs, returned, declared, paid, rate)
 }
+
+#[total]
+pub fn successes(children: &[bool]) -> usize
+    ensures { result ≡ specs.successes children.now }
+{
+    let mut count = 0;
+    for &passed in children {
+        if passed {
+            count += 1;
+        }
+    }
+    count
+}
+
+#[total]
+pub fn signed_by(member: bool) -> bool
+    ensures { result ≡ specs.signed_by member }
+{
+    member
+}
+
+#[total]
+pub fn every(children: &[bool]) -> bool
+    ensures { result ≡ specs.every children.now }
+{
+    successes(children) == children.len()
+}
+
+#[total]
+pub fn any_child(children: &[bool]) -> bool
+    ensures { result ≡ specs.any_child children.now }
+{
+    successes(children) >= 1
+}
+
+#[total]
+pub fn at_least(required: u64, children: &[bool]) -> bool
+    ensures { result ≡ specs.at_least required children.now }
+{
+    required <= successes(children) as u64
+}

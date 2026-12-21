@@ -1,4 +1,4 @@
-"""Extract the two pinned native-script arms and keep each getter in kernel.rs."""
+"""Extract the native-script match and its two time arms and keep each getter in kernel.rs."""
 from pathlib import Path
 import re
 import sys
@@ -16,3 +16,10 @@ for variant, getter in (("InvalidBefore", "lower_bound"), ("InvalidAfter", "uppe
         raise SystemExit(f"Review the {variant} getter")
     arms.append(arm)
 (folder / "leaves.rs").write_text("match self {\n" + "\n".join(arms) + "\n}\n")
+
+# Keep the entire six-way match expression. Only the surrounding types
+# and the stack-growth annotation are replaced in the observer.
+[body] = re.findall(r"^    pub fn eval\(&self, verification_key_hashes: [^\n]+\n(        match self \{\n.*?^        \})\n    \}", native, re.M | re.S)
+if body.count("            Self::") != 6 or not all(arm in body for arm in arms):
+    raise SystemExit("Review the native script match")
+(folder / "native_eval.rs").write_text(body + "\n")

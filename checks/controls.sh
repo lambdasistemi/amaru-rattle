@@ -50,3 +50,11 @@ cp rattle/src/lib.rt "$tmp/src/lib.rt"
 sed -i 's/paid < minimum/paid <= minimum/' "$tmp/src/lib.rt"
 grep -Fq 'paid <= minimum' "$tmp/src/lib.rt"
 reject fees
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/if passed {/if !passed {/' "$tmp/src/lib.rt"
+grep -Fq 'if !passed {' "$tmp/src/lib.rt"
+reject successes
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/required <= successes/required < successes/' "$tmp/src/lib.rt"
+grep -Fq 'required < successes' "$tmp/src/lib.rt"
+reject at_least

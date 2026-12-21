@@ -30,9 +30,26 @@ linear = {tuple(map(str, (z, a, b, p))) for z, a, b, p in product(points, repeat
 fees = {(str(m), str(p), str(b), str(i), r, d)
         for m, p, b, i, r, d in product((0, 2, maximum), points, range(16),
                                          (0, 5, maximum), optional, optional)}
+native = {(length, mask, n) for length in range(7) for mask in range(1 << length)
+          for n in [-(1 << 63), -1, *range(8), (1 << 63) - 1]}
+outcomes = Counter()
 prices, payments = Counter(), Counter()
 for line in Path(sys.argv[1]).read_text().splitlines():
     fields = line.split()
+    if fields[0] == "native":
+        key = tuple(map(int, fields[1:4]))
+        if key not in native:
+            raise SystemExit(f"Unexpected or repeated native row {line}")
+        native.remove(key)
+        length, mask, n = key
+        hits = mask.bit_count()
+        flags = (hits == length, hits > 0, hits >= max(0, n))
+        nested = sum(flags) >= 2
+        if fields[4:] != [str(hits), *(str(b).lower() for b in (*flags, nested))]:
+            raise SystemExit(f"Wrong native row {line}")
+        for label, decision in zip(("all", "any", "at_least", "nested"), (*flags, nested), strict=True):
+            outcomes[label, decision] += 1
+        continue
     if fields[0] == "linear":
         _, z, a, b, paid, amount, result = fields
         key = tuple(fields[1:5])
@@ -118,6 +135,9 @@ if preflight != dict(accepted=1792, network=6272, size=5376, interval=5376):
     raise SystemExit(f"Review preflight counts {preflight}")
 print("preflight", dict(sorted(preflight.items())))
 
+if native:
+    raise SystemExit(f"Missing native example {min(native)}")
+print("native", dict(sorted(outcomes.items())))
 if expected:
     raise SystemExit(f"Missing stake decision {min(expected)}")
 for rule, count in decisions.items():

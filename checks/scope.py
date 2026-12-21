@@ -11,7 +11,10 @@ allowed = {
     "AmaruCollateral.lean": ["assess", "assess_iff"],
     "TimeLeaves.lean": ["start", "expire", "start_iff", "expire_iff"],
     "TimeLinks.lean": ["start_eval", "expire_eval", "start_valid", "expire_valid"],
-    "Observe.lean": ["observeStake", "observeCollateral", "observeFees", "main"],
+    "NativeChildren.lean": ["successes", "signedBy", "every", "one", "atLeast", "successes_eq",
+                            "every_eq", "one_eq", "threshold_eq"],
+    "NativeLinks.lean": ["run", "run_eval", "run_valid", "run_stronger"],
+    "Observe.lean": ["observeStake", "observeCollateral", "observeFees", "observeNative", "main"],
     "Axioms.lean": [],
 }
 root = Path("lean")
@@ -22,4 +25,4 @@ for file, names in allowed.items():
     actual = re.findall(r"^\s*(?:private\s+)?(?:def|theorem|lemma|inductive|abbrev|structure|axiom|opaque)\s+(\w+)", text, re.M)
     if actual != names or re.search(r"\b(sorry|admit|axiom)\b", text):
         raise SystemExit(f"Review the declarations in {file}: {actual}")
-print("Lean inventory matches preflight, script time, stake, collateral and fee checks.")
+print("Lean inventory matches preflight, native scripts, stake, collateral and fee checks.")

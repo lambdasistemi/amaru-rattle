@@ -12,6 +12,24 @@ fn main() {
             }
         }
     }
+    for len in 0usize..7 {
+        for mask in 0u64..(1u64 << len) {
+            let mut children = [false; 6];
+            for i in 0usize..len {
+                children[i] = preflight::signed_by((mask & (1u64 << i)) != 0);
+            }
+            let xs = &children[..len];
+            let every = preflight::every(xs);
+            let one = preflight::any_child(xs);
+            for n in [-9223372036854775807i64 - 1, -1, 0, 1, 2, 3, 4, 5, 6, 7, 9223372036854775807] {
+                let k = if n < 0 { 0u64 } else { n as u64 };
+                let threshold = preflight::at_least(k, xs);
+                let nested = preflight::at_least(2, &[every, one, threshold]);
+                println!("native {} {} {} {} {} {} {} {}", len, mask, n, preflight::successes(xs),
+                         every, one, threshold, nested);
+            }
+        }
+    }
     // 0 absent, 1 base, 2 removed, 3 new, 4 withdrawn, 5 rebound.
     for view in [0u8, 1, 2, 3, 4, 5] {
         let present = view != 0 && view != 2;

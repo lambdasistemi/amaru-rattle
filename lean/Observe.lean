@@ -1,3 +1,4 @@
+import NativeLinks
 import AmaruFees
 import AmaruCollateral
 import CardanoStake
@@ -83,6 +84,23 @@ private def observeFees : IO Unit := do
                 (flags.testBit 1) (flags.testBit 2) inputs r d 150
               IO.println s!"fees {required} {paid} {flags} {inputs} {showCoin r} {showCoin d} {showCoin result}"
 
+open NodeSpec.Timelock in
+private def observeNative : IO Unit := do
+  let c : Context := ⟨[1], none, none⟩
+  let v := eval c
+  let ns : List Int := [-9223372036854775808, -1, 0, 1, 2, 3, 4, 5, 6, 7, 9223372036854775807]
+  for len in [:7] do
+    for mask in [:2^len] do
+      let xs := (List.range len).map fun i => Script.sig (if mask.testBit i then 1 else 0)
+      let count := ((xs.map v).filter id).length
+      let a := Script.every xs
+      let b := Script.one xs
+      for n in ns do
+        let t := Script.threshold n.toNat xs
+        let tree := Script.threshold 2 [a, b, t]
+        unless NativeLinks.run c tree == v tree do throw (IO.userError "composition differs")
+        IO.println s!"native {len} {mask} {n} {count} {v a} {v b} {v t} {v tree}"
+
 def main : IO Unit := do
   let locks : List Nat := [0, 1, 2, 42, 18446744073709551614, 18446744073709551615]
   let endpoints := none :: locks.map some
@@ -92,6 +110,7 @@ def main : IO Unit := do
       for hi in endpoints do
         IO.println s!"start {n} {tag lo} {tag hi} {TimeLeaves.start lo n}"
         IO.println s!"expire {n} {tag lo} {tag hi} {TimeLeaves.expire hi n}"
+  observeNative
   observeStake locks
   observeCollateral
   observeFees

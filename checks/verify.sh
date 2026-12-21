@@ -40,6 +40,9 @@ Ignoring asset imbalance passed Rattle and failed collateral-agrees.
 Rattle rejected using the slope as the fixed charge.
 Rattle rejected treating an exact fee as insufficient.
 Charging one without redeemers passed Rattle and failed fees-agree.
+Rattle rejected counting unsuccessful children.
+Rattle rejected treating an exact threshold as insufficient.
+Reversing key membership passed Rattle and failed signature-agrees.
 EOF
 cat "$out/controls.txt"
-echo "Verified preflight, native-script time, stake edits, collateral and fees. Evidence in $out"
+echo "Verified preflight, native scripts, stake edits, collateral and fees. Evidence in $out"
