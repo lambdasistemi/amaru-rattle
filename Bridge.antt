@@ -1,3 +1,8 @@
+from ml.UTXOLinks use inputs_iff, fee_iff, run_iff, conditions_iff
+from ledger.Contract use input_guard, resolved
+from ml.ResolvedInputs use guard as guard_lean, resolved as resolved_lean
+from ledger.Contract use treasury, resources
+from ml.ResourceLinks use treasury as treasury_lean, resources as resources_lean
 from ml.CardanoPreflight use Preflight-check as conway_preflight
 from ml.PreflightLinks use network, code-zero_iff
 from ml.Init.Prelude use Option-map
@@ -12,7 +17,7 @@ from ml.Init.Prelude use List as LList, List-nil-con, List-cons-con, List-length
 from ledger.Contract use signed_by, successes, every, any_child, at_least
 from ml.NativeChildren use successes as count_lean, every as all_lean, NativeChildren-one as any_lean, signed_by as member_lean, at_least as threshold_lean
 from ledger.Contract use size_fee, pays_size_fee, fees
-from ml.CardanoFees use linear_minimum, linear_iff, NodeSpec-Fees-check as check, Operations, Resolved
+from ml.CardanoFees use linear_minimum, linear_iff, NodeSpec-Fees-check as check, Operations, NodeSpec-Fees-Resolved as Resolved
 from ml.AmaruFees use validate
 from ml.Init.Prelude use DecidableEq
 from Prim.Native.Nat use ◌*◌, ◌+◌, ◌/◌, ◌-◌
@@ -432,3 +437,26 @@ preflight-conway-iff e p n m s l h =
     let eq = preflight-agrees e p n m s l h in
     let result = code-zero_iff e (encode p) n m s (encode l) (encode h) in
     (λ ok. result.0 (sym eq ∙ ok), λ ok. eq ∙ result.1 ok)
+
+pub treasury-agrees : (amount : ℕ) (declared : Option ℕ) →
+    treasury amount declared ≡ treasury_lean amount (encode declared)
+treasury-agrees amount none = refl
+treasury-agrees amount (some d) = eq-agrees d amount
+
+pub resources-agree : (b r m l s k : ℕ) → resources b r m l s k ≡ resources_lean b r m l s k
+resources-agree b r m l s k =
+    let pair = elim (Nat-ble m l) as (λ _. Bool) [ false ↦ false | true ↦ Nat-ble s k ] in
+    let eq = ap (λ x. x && leb s k) (le-agrees m l) ∙
+             ap (λ x. Nat-ble m l && x) (le-agrees s k) ∙ and-agrees (Nat-ble m l) (Nat-ble s k) in
+    ap (λ x. leb b r && x) eq ∙
+    ap (λ x. x && pair) (le-agrees b r) ∙ and-agrees (Nat-ble b r) pair
+
+pub input-guard-agrees : (p : Bool) (domain : List Bool) (d k : ℕ) →
+    input_guard p domain d k ≡ guard_lean p (children domain) d k
+input-guard-agrees p domain d k = both refl (both (every-agrees domain) (le-agrees d k))
+
+pub resolved-agrees : (i : Bool) (f : Option ℕ) (c : ℕ) (t r o : Bool) →
+    resolved i f c t r o ≡ resolved_lean i (encode f) c t r o
+resolved-agrees i none c t r o = refl
+resolved-agrees i (some n) c t r o =
+    both refl (both (eq-agrees c 0) (both refl (and-agrees r o)))

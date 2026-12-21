@@ -1,3 +1,5 @@
+import UTXOLinks
+import ResourceLinks
 import PreflightLinks
 import OutputChecks
 import WitnessLinks
@@ -59,3 +61,23 @@ import AmaruInterval
 #print axioms OutputChecks.batch_iff
 #print axioms OutputChecks.all_outputs_iff
 #print axioms PreflightLinks.code_zero_iff
+#print axioms NodeSpec.Treasury.check_iff
+#print axioms NodeSpec.Treasury.omitted
+#print axioms NodeSpec.Treasury.zero_iff
+#print axioms NodeSpec.Resources.refOK_iff
+#print axioms NodeSpec.Resources.unitsOK_iff
+#print axioms NodeSpec.Resources.check_iff
+#print axioms NodeSpec.Resources.at_limit
+#print axioms NodeSpec.Resources.relax
+#print axioms ResourceLinks.treasury_iff
+#print axioms ResourceLinks.resources_iff
+#print axioms ResolvedInputs.guard_iff
+#print axioms ResolvedInputs.resolved_iff
+#print axioms UTXOLinks.inputs_iff
+#print axioms UTXOLinks.fee_iff
+#print axioms UTXOLinks.run_iff
+#print axioms UTXOLinks.conditions_iff
+#print axioms NodeSpec.Inputs.distinctCount_eq
+#print axioms NodeSpec.Inputs.distinctCount_congr
+#print axioms NodeSpec.Inputs.check_iff
+#print axioms NodeSpec.UTXO.check_iff

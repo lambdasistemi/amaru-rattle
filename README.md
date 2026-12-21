@@ -4,9 +4,9 @@
 
 This project translates selected [Amaru](https://github.com/pragma-org/amaru)
 rules into Rattle and proves that their contracts agree with a Lean model.
-The [shared Cardano model](https://github.com/lambdasistemi/cardano-lean/tree/dd511911899afc7de5b988afa70b4290be15f7b4)
+The [shared Cardano model](https://github.com/lambdasistemi/cardano-lean/tree/2db42ea7d3b4ea374a89b97a8f826a142db19291)
 supplies interval, native-script, stake account, collateral and fee semantics. Its
-[Conway proofs](https://github.com/lambdasistemi/cardano-lean/tree/dd511911899afc7de5b988afa70b4290be15f7b4#correspondence-with-the-conway-specification)
+[Conway proofs](https://github.com/lambdasistemi/cardano-lean/tree/2db42ea7d3b4ea374a89b97a8f826a142db19291#correspondence-with-the-conway-specification)
 check the covered rules against the pinned Agda specification. The shared
 project checks that step separately. This repository
 owns the Amaru adapters, guard order, error codes, Rattle contracts and
@@ -18,6 +18,8 @@ their proofs. [Milestone 1](M1.md) covers native-script start and expiry.
 [Milestone 6](M6.md) composes all six native-script constructors.
 [Milestone 7](M7.md) checks native validity and exact script coverage.
 [Milestone 8](M8.md) covers output costs, value size and Conway preflight.
+[Milestone 9](M9.md) covers treasury declarations and resource limits.
+[Milestone 10](M10.md) links input resolution and six decision groups to thirteen Conway UTXO premises.
 
 See [AGENTS.md](AGENTS.md) to reproduce the proofs and contribute a theorem.
 
@@ -41,7 +43,7 @@ and pins as `verified-statements`.
 See the [original phase-one guards](https://github.com/pragma-org/amaru/blob/b9229d7e70f03a01a3b6a859d02bb32eb765524f/crates/amaru-ledger/src/rules/transaction/phase_one/mod.rs#L388-L404) and [interval predicate](https://github.com/pragma-org/amaru/blob/b9229d7e70f03a01a3b6a859d02bb32eb765524f/crates/amaru-kernel/src/cardano/validity_interval.rs#L66-L73) at the initial revision.
 
 The [source manifest](pins/amaru.json) identifies the exact Amaru commit and
-hashes thirteen Rust files. Both transaction paths check these three guards in order.
+hashes fifteen Rust files. Both transaction paths check these three guards in order.
 A successful preflight means **continue to metadata validation**.
 
 | Order | Rule | Continue when | First failure code |
@@ -54,7 +56,7 @@ Code 0 means all three checks passed. These codes belong to the translation.
 For example, slot 42 is outside the interval [20, 42). If the transaction is
 also too large, the result is 2. A wrong network takes precedence over both.
 
-[The Lean interval rule](https://github.com/lambdasistemi/cardano-lean/blob/dd511911899afc7de5b988afa70b4290be15f7b4/lean/CardanoInterval.lean) contains just the membership test,
+[The Lean interval rule](https://github.com/lambdasistemi/cardano-lean/blob/2db42ea7d3b4ea374a89b97a8f826a142db19291/lean/CardanoInterval.lean) contains just the membership test,
 its inductive definition and their equivalence. [Lean preflight](lean/AmaruInterval.lean)
 models the three decisions and the order of refusals. Values are already
 decoded. False represents Testnet and true represents Mainnet. The proof
@@ -83,7 +85,7 @@ total. Three separate facts describe key locks, input presence and asset balance
 
 ## Prove
 
-[Rattle](rattle/src/lib.rt) proves its twenty-five total functions satisfy their
+[Rattle](rattle/src/lib.rt) proves its twenty-nine total functions satisfy their
 [contracts](rattle/specs/Lib.antt). [Bridge.antt](Bridge.antt) imports those
 same definitions and the regenerated Lean modules. Two AnTT kernels check
 the correspondence for every representable input.
@@ -115,34 +117,41 @@ the correspondence for every representable input.
 | `output-minimum-agrees` | Apply the fixed overhead before multiplying by the price. |
 | `output-code-agrees` | Check coin before value size and return the same diagnostic. |
 | `preflight-conway-iff` | Equate zero with the conjunction of the three shared guards. |
+| `treasury-agrees` | Allow omission and check every supplied treasury amount. |
+| `resources-agree` | Require all three inclusive resource limits. |
+| `input-guard-agrees` | Require spending, membership and an inclusive distinct count limit. |
+| `resolved-agrees` | Combine input, fee, preflight, treasury, resource and output results. |
 
 The comparison depends on the Rattle frontend, the Lean translation and native
-natural-number evaluation. The interval, start, expiry, minimum, linear fee, key membership, witness membership, output minimum and scaled comparison
-equalities use no axioms. The other seventeen bridge statements and forty-two
+natural-number evaluation. The interval, start, expiry, minimum, linear fee, key membership, witness membership, output minimum, scaled comparison,
+treasury, resource and combined decision equalities use no axioms. The translated omission theorem
+also uses no axioms. The other eighteen bridge statements and sixty-one
 exported Lean theorems use excluded middle. CI checks the dependencies of each theorem.
 
 **What remains empirical.** The [Rust comparison](checks/observe.rs) runs
 18,816 preflight cases, 588 time decisions, [16,848 stake edits](M2.md),
 [18,144 vote edits](M3.md), [16,464 collateral checks](M4.md), [43,224 fee comparisons](M5.md),
-[1,397 native-script rows](M6.md), [8,192 witness rows](M7.md) and [4,096 output rows](M8.md) against extracted Amaru
-functions with scalar adapters. It also
+[1,397 native-script rows](M6.md), [8,192 witness rows](M7.md), [4,096 output rows](M8.md),
+[294 treasury and 729 resource cases](M9.md) and [768 input cases](M10.md) against extracted Amaru
+functions with adapters. Another 240 cases check the combined decision alone. It also
 compiles the Rattle function bodies with Rust after removing the annotations
 and compares the error payloads. These comparisons do not prove equivalence
 to the original Rust node, its decoding, or a linked binary.
 
-Twenty-four controls check the proof boundary. Changing the upper bound to inclusive
+Thirty controls check the proof boundary. Changing the upper bound to inclusive
 must fail the Rattle proof. Changing the size error code in both the program
 and its contract must pass Rattle and fail the Lean correspondence proof.
 [M1](M1.md) describes the two native-script controls. [M2](M2.md) covers
 the three registration and refund controls. [M3](M3.md) adds two vote controls.
 [M4](M4.md) adds three collateral controls. [M5](M5.md) adds three fee controls.
 [M6](M6.md) adds three native-script controls. [M7](M7.md) adds three witness controls.
-[M8](M8.md) adds three output controls.
+[M8](M8.md) adds three output controls. [M9](M9.md) adds two resource controls and one treasury control.
+[M10](M10.md) covers three controls on input resolution and composition.
 
 ## Keep the translation pinned
 
 [flake.lock](flake.lock) fixes the verifier toolchain and shared model. [The translation hashes](pins/translation.sha256)
-fix the generated Lean-to-AnTT modules. Verification regenerates all fifteen files and
+fix the generated Lean-to-AnTT modules. Verification regenerates all twenty-two files and
 fails on any drift. Review the generated modules before changing those hashes.
 
 Set `AMARU_COMMIT` to the full lowercase SHA of the revision you want to test.
@@ -159,7 +168,7 @@ the surrounding ledger behavior.
 
 ## Feed back
 
-The [time](M1.md#review-note-for-amaru), [stake](M2.md#review-note-for-amaru), [vote](M3.md#review-note-for-amaru), [collateral](M4.md#review-note-for-amaru), [fee](M5.md#review-note-for-amaru), [native-script](M6.md#review-note-for-amaru), [witness](M7.md#review-note-for-amaru) and [output](M8.md#review-note-for-amaru) notes record the precise claims.
+The [time](M1.md#review-note-for-amaru), [stake](M2.md#review-note-for-amaru), [vote](M3.md#review-note-for-amaru), [collateral](M4.md#review-note-for-amaru), [fee](M5.md#review-note-for-amaru), [native-script](M6.md#review-note-for-amaru), [witness](M7.md#review-note-for-amaru), [output](M8.md#review-note-for-amaru), [treasury and resources](M9.md#review-note-for-amaru) and [input resolution](M10.md#review-note-for-amaru) notes record the precise claims.
 The Amaru team will define how it wants to receive and use these results.
 The source manifest, executable comparison, proof statements and limitations
 are available for that discussion. No upstream change is implied.

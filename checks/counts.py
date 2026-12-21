@@ -39,12 +39,67 @@ output_keys = {(b, p, i, s, l)
                    (0, 1, 4310, u32, maximum // 160, maximum), range(4),
                    (0, 1, 23, 24, 4999, 5000, 5001, u32), (0, 23, 5000, u32))
                if (160 + b) * p <= maximum}
+inputs = set(product(range(4), range(4), range(4), range(4), range(3)))
+input_results = Counter()
+bits = ("false", "true")
+combined_cases = set(product(bits, ("-", "0", str(2**64 - 1)), ("0", "1", "2", "3", "255"), bits, bits, bits))
+resolved = Counter()
+declarations = set(product(locks, bounds, bounds))
+treasury = Counter()
+limit_pairs = [(0, 0), (1, 0), (0, 1), (1, 1), (204799, 204800), (204800, 204800),
+               (204801, 204800), (u32, u32), (maximum, u32)]
+budgets = {a + b + c for a, b, c in product(limit_pairs, repeat=3)}
+resources = Counter()
 outputs = Counter()
 errors = Counter()
 outcomes = Counter()
 prices, payments = Counter(), Counter()
 for line in Path(sys.argv[1]).read_text().splitlines():
     fields = line.split()
+    if fields[0] == "inputs":
+        key = tuple(map(int, fields[1:6]))
+        if key not in inputs:
+            raise SystemExit(f"Unexpected or repeated input row {line}")
+        inputs.remove(key)
+        s, r, c, u, k = key
+        wanted = s != 0 and ((s | r | c) & ~u) == 0 and c.bit_count() <= k
+        if fields[6:] != [str(wanted).lower()]:
+            raise SystemExit(f"Wrong input result {line}")
+        input_results[wanted] += 1
+        continue
+    if fields[0] == "resolved":
+        key = tuple(fields[1:7])
+        if key not in combined_cases:
+            raise SystemExit(f"Unexpected or repeated combination {line}")
+        combined_cases.remove(key)
+        i, f, c, t, r, o = key
+        wanted = f != "-" and c == "0" and i == t == r == o == "true"
+        if fields[7:] != [str(wanted).lower()]:
+            raise SystemExit(f"Wrong combined result {line}")
+        resolved[wanted] += 1
+        continue
+    if fields[0] == "treasury":
+        key = tuple(fields[1:4])
+        if key not in declarations:
+            raise SystemExit(f"Unexpected or repeated treasury row {line}")
+        declarations.remove(key)
+        amount, declared, donation = key
+        wanted = declared in ("-", amount)
+        if fields[4:] != [str(wanted).lower()]:
+            raise SystemExit(f"Wrong treasury result {line}")
+        treasury[wanted] += 1
+        continue
+    if fields[0] == "resources":
+        key = tuple(map(int, fields[1:7]))
+        if key not in budgets:
+            raise SystemExit(f"Unexpected or repeated resource row {line}")
+        budgets.remove(key)
+        b, r, m, l, s, k = key
+        facts = b <= r, m <= l, s <= k
+        if fields[7:] != [str(ok).lower() for ok in (facts[0], all(facts[1:]), all(facts))]:
+            raise SystemExit(f"Wrong resource result {line}")
+        resources[facts] += 1
+        continue
     if fields[0] == "output":
         b, p, i, coin, s, limit, required, code = map(int, fields[1:])
         key = b, p, i, s, limit
@@ -170,6 +225,14 @@ if preflight != dict(accepted=1792, network=6272, size=5376, interval=5376):
     raise SystemExit(f"Review preflight counts {preflight}")
 print("preflight", dict(sorted(preflight.items())))
 
+if inputs or combined_cases:
+    raise SystemExit("Missing inputs or combined combined_cases")
+print("inputs", dict(sorted(input_results.items())))
+print("resolved", dict(sorted(resolved.items())))
+if declarations or budgets:
+    raise SystemExit("Missing treasury or resource examples")
+print("treasury", dict(sorted(treasury.items())))
+print("resources", dict(sorted(resources.items())))
 if output_keys:
     raise SystemExit(f"Missing output example {min(output_keys)}")
 print("output", dict(sorted(outputs.items())))

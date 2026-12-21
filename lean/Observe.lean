@@ -1,3 +1,5 @@
+import UTXOLinks
+import ResourceLinks
 import PreflightLinks
 import OutputChecks
 import WitnessLinks
@@ -142,6 +144,51 @@ private def observeOutputs : IO Unit := do
                 throw (IO.userError "output decision differs")
               IO.println s!"output {bytes} {price} {i} {coin} {size} {limit} {min} {code}"
 
+private def observeResources (amounts : List Nat) : IO Unit := do
+  let optional := none :: amounts.map some
+  let tag := fun (n : Option Nat) => (n.map toString).getD "-"
+  for amount in amounts do
+    for d in optional do
+      for donation in optional do
+        let ok := NodeSpec.Treasury.check amount d
+        unless ok == ResourceLinks.treasury amount d do throw (IO.userError "treasury differs")
+        IO.println s!"treasury {amount} {tag d} {tag donation} {ok}"
+  let limits : List (Nat × Nat) := [(0, 0), (1, 0), (0, 1), (1, 1), (204799, 204800),
+    (204800, 204800), (204801, 204800), (4294967295, 4294967295), (18446744073709551615, 4294967295)]
+  for (b, r) in limits do
+    for (m, l) in limits do
+      for (s, k) in limits do
+        let refs := NodeSpec.Resources.refOK b r
+        let units := NodeSpec.Resources.unitsOK (m, s) (l, k)
+        let ok := NodeSpec.Resources.check b r (m, s) (l, k)
+        unless ok == ResourceLinks.resources b r m l s k do throw (IO.userError "resources differ")
+        IO.println s!"resources {b} {r} {m} {l} {s} {k} {refs} {units} {ok}"
+
+private def keys (mask : Nat) : List Nat :=
+  [0, 1].filter (fun i => mask.testBit i)
+
+private def observeDomain : IO Unit := do
+  for s in [:4] do
+    for r in [:4] do
+      for c in [:4] do
+        for u in [:4] do
+          for k in [:3] do
+            let ok := NodeSpec.Inputs.check (keys s) (keys r) (keys c) (keys u) k
+            let ds := (keys s ++ keys r ++ keys c).map (keys u).contains
+            unless ok == ResolvedInputs.guard (s != 0) ds (keys c).length k do
+              throw (IO.userError "input domain differs")
+            IO.println s!"inputs {s} {r} {c} {u} {k} {ok}"
+  let bools := [false, true]
+  for i in bools do
+    for f in [none, some 0, some 18446744073709551615] do
+      let tag := (f.map toString).getD "-"
+      for c in [0, 1, 2, 3, 255] do
+        for t in bools do
+          for r in bools do
+            for o in bools do
+              let ok := ResolvedInputs.resolved i f c t r o
+              IO.println s!"resolved {i} {tag} {c} {t} {r} {o} {ok}"
+
 def main : IO Unit := do
   let locks : List Nat := [0, 1, 2, 42, 18446744073709551614, 18446744073709551615]
   let endpoints := none :: locks.map some
@@ -154,6 +201,8 @@ def main : IO Unit := do
   observeNative
   observeWitnesses
   observeOutputs
+  observeResources locks
+  observeDomain
   observeStake locks
   observeCollateral
   observeFees

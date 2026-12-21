@@ -24,7 +24,7 @@ with your own suffix. Read the statement and axiom dependencies in each
 1. Locate the Rust rule at the revision in [pins/amaru.json](pins/amaru.json).
    Describe the inputs, assumptions and expected result, including which
    error wins when several guards fail. Give a boundary example.
-2. Keep the model limited to the rule being proved. [CardanoInterval.lean](https://github.com/lambdasistemi/cardano-lean/blob/dd511911899afc7de5b988afa70b4290be15f7b4/lean/CardanoInterval.lean)
+2. Keep the model limited to the rule being proved. [CardanoInterval.lean](https://github.com/lambdasistemi/cardano-lean/blob/2db42ea7d3b4ea374a89b97a8f826a142db19291/lean/CardanoInterval.lean)
    defines interval membership. [AmaruInterval.lean](lean/AmaruInterval.lean)
    models the decoded guards and their order. [TimeLinks.lean](lean/TimeLinks.lean)
    relates the translated predicates to the shared native-script model. Preserve existing statements
@@ -69,6 +69,10 @@ direct witness membership tests. Preserve both the combined decision and
 the first reported failure. For [output checks](M8.md) distinguish the
 serialized output size from the encoded value size. Observe both failure
 payloads and check their order in addition to the successful result.
+For [treasury and resources](M9.md), preserve absence as a distinct case
+and vary each limit independently. Check donations on both paths.
+For [input resolution](M10.md) keep spending, references and collateral
+separate. Distinguish original resolver observations from adapter tests.
 [Stake account edits](M2.md) cross directly, including both levels of
 optional output. [Special votes](M3.md) also require checking the target. Review the extractor and the distinction between failed
 and successful edits whenever an upstream method changes.
@@ -111,7 +115,7 @@ the artifact copy in [CI](.github/workflows/ci.yml) and the README table.
 
 For changed behavior, extend `checks/observe.rs`, `checks/observe.rt` and
 `lean/Observe.lean` together. Review sample counts. Run `nix run .` and check
-all twenty-four controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
+all thirty controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
 error change must pass Rattle and fail the bridge.
 
 Open a PR against [lambdasistemi/amaru-rattle main](https://github.com/lambdasistemi/amaru-rattle/pulls)

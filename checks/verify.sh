@@ -49,6 +49,12 @@ Giving missing scripts priority over invalid native scripts passed Rattle and fa
 Rattle rejected charging for 161 overhead bytes.
 Rattle rejected refusing the exact value size limit.
 Prioritizing size over insufficient coin passed Rattle and failed output-code-agrees.
+Rattle rejected requiring reference size strictly below the limit.
+Rattle rejected checking memory twice and skipping steps.
+Refusing omitted treasury declarations passed Rattle and failed treasury-agrees.
+Rattle rejected an exclusive collateral input count limit.
+Rattle rejected omitting output validity.
+Treating a missing fee result as success passed Rattle and failed resolved-agrees.
 EOF
 cat "$out/controls.txt"
-echo "Verified preflight, native scripts, witnesses, outputs, stake edits, collateral and fees. Evidence in $out"
+echo "Verified preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, stake edits, collateral and fees. Evidence in $out"

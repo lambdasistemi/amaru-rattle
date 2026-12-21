@@ -251,3 +251,39 @@ pub fn output_code(bytes: u32, price: u64, coin: u64, size: u32, limit: u32) -> 
     else if size > limit { 2 }
     else { 0 }
 }
+
+#[total]
+pub fn treasury(expected: u64, declared: Option<u64>) -> bool
+    ensures { result ≡ specs.treasury expected declared }
+{
+    match declared {
+        None => true,
+        Some(value) => value == expected,
+    }
+}
+
+#[total]
+pub fn resources(bytes: u64, max_bytes: u64, memory: u64, max_memory: u64,
+                 steps: u64, max_steps: u64) -> bool
+    ensures { result ≡ specs.resources bytes max_bytes memory max_memory steps max_steps }
+{
+    bytes <= max_bytes && memory <= max_memory && steps <= max_steps
+}
+
+#[total]
+pub fn input_guard(present: bool, domain: &[bool], distinct: u64, limit: u64) -> bool
+    ensures { result ≡ specs.input_guard present domain.now distinct limit }
+{
+    present && every(domain) && distinct <= limit
+}
+
+#[total]
+pub fn resolved(inputs: bool, fee: Option<u64>, flight: u8,
+                treasury_ok: bool, resources_ok: bool, outputs: bool) -> bool
+    ensures { result ≡ specs.resolved inputs fee flight treasury_ok resources_ok outputs }
+{
+    match fee {
+        None => false,
+        Some(_) => inputs && flight == 0 && treasury_ok && resources_ok && outputs,
+    }
+}

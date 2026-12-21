@@ -6,8 +6,15 @@ results=$(realpath -m "${2:?pass a fresh AnTT output directory}")
 rattle_src=$(realpath "${3:?pass the Rattle toolchain}")
 cd "$here/.."
 tmp=$(mktemp -d)
-trap 'rm -r "$tmp"' EXIT
-cp "$1"/{kernel,ledger,phase,native,certificates,validation,diff_bind,resettable,fees,price,scripts,native_scripts,inherent_value}.rs "$tmp/"
+cleanup() {
+    # The translator copies this directory from the read-only Nix store.
+    # Make the local copy removable by the next checkout on a reused runner.
+    local base="$results/tree/src/Base"
+    if [[ -d "$base" && ! -L "$base" ]]; then chmod u+w "$base"; fi
+    rm -r "$tmp"
+}
+trap cleanup EXIT
+cp "$1"/{kernel,ledger,phase,native,certificates,validation,diff_bind,resettable,fees,price,scripts,native_scripts,inherent_value,inputs,treasury}.rs "$tmp/"
 sed -n '/^pub fn execute(/,/^}/p' "$tmp/ledger.rs" > "$tmp/interval.rs"
 sed -n '/^fn fail_on_tx_size_too_large(/,/^}/p; /^fn fail_on_network_mismatch(/,/^}/p' "$tmp/phase.rs" > "$tmp/guards.rs"
 # Confirm both valid and invalid transactions have the same ordering.
@@ -39,7 +46,11 @@ grep -E '^    (super::native_scripts::execute|let required_scripts = fail_on_scr
 RUST
 )
 sed -n '/^const UTXO_ENTRY_OVERHEAD:/p; /^pub fn execute(/,/^}/p' "$tmp/inherent_value.rs" > "$tmp/output_body.rs"
-cp checks/{observe,accounts,collateral,fees_adapter,witness,outputs}.rs "$tmp/"
+sed -n '/^pub(crate) fn when_valid</,/^}/p; /^pub(crate) fn when_invalid</,/^}/p' "$tmp/treasury.rs" > "$tmp/treasury_body.rs"
+sed -n '/^pub(crate) fn when_valid</,/^}/p' "$tmp/inputs.rs" > "$tmp/ref_limit.rs"
+sed -n '/^fn fail_on_too_many_ex_units(/,/^}/p' "$tmp/scripts.rs" > "$tmp/units.rs"
+sed -n '/^pub(crate) struct ResolvedInputs {/,/^}/p; /^impl ResolvedInputs {/,/^}/p; /^pub(crate) struct ResolvedCollateral {/,/^}/p; /^pub(crate) fn when_valid</,/^}/p; /^pub(crate) fn when_invalid</,/^}/p; /^fn resolve_collateral</,/^}/p' "$tmp/inputs.rs" > "$tmp/resolver.rs"
+cp checks/{observe,accounts,collateral,fees_adapter,witness,outputs,resources,input_domain}.rs "$tmp/"
 rustc --edition 2024 -A dead_code -A private_interfaces "$tmp/observe.rs" -o "$tmp/observe"
 "$tmp/observe" > "$tmp/rust"
 checks/model.sh "$tmp/project"
@@ -51,7 +62,7 @@ cmp "$tmp/rust" "$tmp/lean"
 "$tmp/sample" | sed -E 's/Some\(([^)]*)\)/\1/g; s/None/-/g' > "$tmp/rattle"
 cmp "$tmp/rattle" "$tmp/lean"
 python3 checks/counts.py "$tmp/lean" | tee "$(dirname "$results")/observations.txt"
-lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks
+lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks CardanoResources CardanoTreasury ResourceLinks ResolvedInputs CardanoInputs CardanoUTXO UTXOLinks
 manifest="$PWD/pins/translation.sha256"
 (cd "$results/tree/src" && sha256sum --check "$manifest")
 for theorem in includes_eq accepts_iff refusal_iff preflight_iff first_error; do
@@ -84,3 +95,12 @@ for theorem in output_iff insufficient_iff too_large_iff batch_iff all_outputs_i
   grep -Fq "\"lean\":\"OutputChecks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/OutputChecks.jsonl"
 done
 grep -Fq '"lean":"PreflightLinks.code_zero_iff","kind":"thm"' "$results/out/draft/PreflightLinks.jsonl"
+for theorem in treasury_iff resources_iff; do
+  grep -Fq "\"lean\":\"ResourceLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/ResourceLinks.jsonl"
+done
+for theorem in guard_iff resolved_iff; do
+  grep -Fq "\"lean\":\"ResolvedInputs.$theorem\",\"kind\":\"thm\"" "$results/out/draft/ResolvedInputs.jsonl"
+done
+for theorem in inputs_iff fee_iff run_iff conditions_iff; do
+  grep -Fq "\"lean\":\"UTXOLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/UTXOLinks.jsonl"
+done

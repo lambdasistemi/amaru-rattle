@@ -110,3 +110,18 @@ output_minimum bytes price = (160 + bytes) * price
 abbrev pub output_code : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
 output_code bytes price coin size limit =
     cond (leb (output_minimum bytes price) coin) (cond (leb size limit) 0 2) 1
+
+abbrev pub treasury : ℕ → Option ℕ → Bool
+treasury expected None = true
+treasury expected (Some value) = eqb value expected
+
+abbrev pub resources : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool
+resources b r m l s k = leb b r && (leb m l && leb s k)
+
+abbrev pub input_guard : Bool → List Bool → ℕ → ℕ → Bool
+input_guard present domain distinct limit = present && (every domain && leb distinct limit)
+
+abbrev pub resolved : Bool → Option ℕ → ℕ → Bool → Bool → Bool → Bool
+resolved inputs None flight t r outputs = false
+resolved inputs (Some _) flight t r outputs =
+    inputs && (eqb flight 0 && (t && (r && outputs)))

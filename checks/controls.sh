@@ -74,3 +74,19 @@ cp rattle/src/lib.rt "$tmp/src/lib.rt"
 sed -i 's/size > limit/size >= limit/' "$tmp/src/lib.rt"
 grep -Fq 'size >= limit' "$tmp/src/lib.rt"
 reject output_code
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/bytes <= max_bytes/bytes < max_bytes/' "$tmp/src/lib.rt"
+grep -Fq 'bytes < max_bytes' "$tmp/src/lib.rt"
+reject resources
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/steps <= max_steps/memory <= max_memory/' "$tmp/src/lib.rt"
+grep -Fq 'memory <= max_memory && memory <= max_memory' "$tmp/src/lib.rt"
+reject resources
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/distinct <= limit/distinct < limit/' "$tmp/src/lib.rt"
+grep -Fq 'distinct < limit' "$tmp/src/lib.rt"
+reject input_guard
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/resources_ok && outputs/resources_ok \&\& true/' "$tmp/src/lib.rt"
+grep -Fq 'resources_ok && true' "$tmp/src/lib.rt"
+reject resolved

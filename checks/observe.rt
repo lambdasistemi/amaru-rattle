@@ -81,6 +81,65 @@ fn main() {
             }
         }
     }
+    let optional: [Option<u64>; 7] = [None, Some(0), Some(1), Some(2), Some(42),
+                                       Some(18446744073709551614), Some(18446744073709551615)];
+    for amount in locks {
+        for declared in optional {
+            for donation in optional {
+                println!("treasury {} {:?} {:?} {}", amount, declared, donation,
+                         preflight::treasury(amount, declared));
+            }
+        }
+    }
+    let limits = [(0u64, 0u64), (1, 0), (0, 1), (1, 1), (204799, 204800), (204800, 204800),
+                  (204801, 204800), (4294967295, 4294967295), (18446744073709551615, 4294967295)];
+    for (b, r) in limits {
+        for (m, l) in limits {
+            for (s, k) in limits {
+                let refs = preflight::resources(b, r, 0, 0, 0, 0);
+                let units = preflight::resources(0, 0, m, l, s, k);
+                let ok = preflight::resources(b, r, m, l, s, k);
+                println!("resources {} {} {} {} {} {} {} {} {}", b, r, m, l, s, k, refs, units, ok);
+            }
+        }
+    }
+    for s in [0u64, 1, 2, 3] {
+        for r in [0u64, 1, 2, 3] {
+            for c in [0u64, 1, 2, 3] {
+                for u in [0u64, 1, 2, 3] {
+                    let mut domain = [false; 6];
+                    let mut len = 0usize;
+                    for group in [s, r, c] {
+                        for bit in [1u64, 2] {
+                            if group & bit != 0 {
+                                domain[len] = u & bit != 0;
+                                len += 1;
+                            }
+                        }
+                    }
+                    let n = (c % 2) + (c / 2);
+                    for k in [0u64, 1, 2] {
+                        let ok = preflight::input_guard(s != 0, &domain[..len], n, k);
+                        println!("inputs {} {} {} {} {} {}", s, r, c, u, k, ok);
+                    }
+                }
+            }
+        }
+    }
+    for i in [false, true] {
+        for f in [None, Some(0u64), Some(18446744073709551615)] {
+            for c in [0u8, 1, 2, 3, 255] {
+                for t in [false, true] {
+                    for r in [false, true] {
+                        for o in [false, true] {
+                            let ok = preflight::resolved(i, f, c, t, r, o);
+                            println!("resolved {} {:?} {} {} {} {} {}", i, f, c, t, r, o, ok);
+                        }
+                    }
+                }
+            }
+        }
+    }
     // 0 absent, 1 base, 2 removed, 3 new, 4 withdrawn, 5 rebound.
     for view in [0u8, 1, 2, 3, 4, 5] {
         let present = view != 0 && view != 2;

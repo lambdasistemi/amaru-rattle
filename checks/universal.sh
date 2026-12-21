@@ -12,10 +12,10 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
-echo '51f71b6000c93edb5647ef2c75c839375dde093483fdc08acf7ea60494079582  rattle/src/lib.rt' | sha256sum -c -
+echo 'fbacec50599f590117ad0ce829becc83346aee9dfa5fe13b02d7847be780ac5a  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt,proofs/Invariants.antt} \
     Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
-(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight}.lean) > "$out/model.sha256"
+(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoTreasury,CardanoResources,CardanoInputs,CardanoUTXO}.lean) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
 
@@ -39,11 +39,20 @@ claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees
         ml.WitnessChecks.{first_iff,invalid_iff,missing_iff,extra_iff}
         ledger.Proof.{output-minimum-agrees,output-code-agrees,preflight-conway-iff}
         ml.PreflightLinks.code-zero_iff ml.CardanoPreflight.{Preflight-check_iff,Preflight-size_ok_iff,Preflight-network_ok_iff}
-        ml.CardanoMinCoin.{coin_iff,tight,below,zero_price,minimum-size_mono,minimum_price_mono,NodeSpec-MinCoin-check_iff}
+        ml.CardanoMinCoin.{coin_iff,tight,below,zero-price,minimum-size_mono,minimum-price_mono,NodeSpec-MinCoin-check_iff}
         ml.CardanoOutputs.{NodeSpec-Outputs-check_iff,check_all_iff}
         ml.OutputChecks.{output_iff,insufficient_iff,too_large_iff,batch_iff,all-outputs_iff}
+        ledger.Proof.{treasury-agrees,resources-agree}
+        ml.ResourceLinks.{treasury_iff,resources_iff}
+        ml.CardanoResources.{ref_ok_iff,units_ok_iff,NodeSpec-Resources-check_iff,relax,at_limit}
+        ml.CardanoTreasury.{NodeSpec-Treasury-check_iff,zero_iff,omitted}
+        ledger.Proof.{input-guard-agrees,resolved-agrees}
+        ml.ResolvedInputs.{guard_iff,resolved_iff}
+        ml.UTXOLinks.{inputs_iff,fee_iff,run_iff,conditions_iff}
+        ml.CardanoInputs.{distinct_count-eq,distinct_count_congr,NodeSpec-Inputs-check_iff}
+        ml.CardanoUTXO.NodeSpec-UTXO-check_iff
         ml.TimeLeaves.{start_iff,expire_iff}
-        ml.CardanoStake.{register_iff,retire_iff,edit_price,delegate_iff,join_vote_iff})
+        ml.CardanoStake.{register_iff,retire_iff,edit-price,delegate_iff,join_vote_iff})
 show=()
 for name in "${claims[@]}"; do show+=(--show "$name"); done
 antt-core --kernel both -j 6 --allow-native-ext nat \
@@ -222,4 +231,37 @@ ANTT_CACHE_DIR="$out/value-cache" antt check -j 6 "$out/control/src" \
 test "$status" = 1
 # shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
 grep -F 'TypeMismatch: in `output-code-agrees`' "$out/value-control.log"
-echo 'Nine coordinated changes failed at the expected bridge statements.'
+
+cp rattle/src/lib.rt "$control/src/lib.rt"
+cp rattle/specs/Lib.antt "$control/specs/Lib.antt"
+sed -i '/^pub fn treasury(/,/^}/s/None => true/None => false/' "$control/src/lib.rt"
+sed -i 's/^treasury expected None = true/treasury expected None = false/' "$control/specs/Lib.antt"
+sed -n '/^pub fn treasury(/,/^}/p' "$control/src/lib.rt" | grep -Fq 'None => false'
+grep -Fq 'treasury expected None = false' "$control/specs/Lib.antt"
+checks/prove.sh "$toolchain" "//${control##*/}:preflight" > "$out/treasury-build.log" 2>&1 || {
+    tail -20 "$out/treasury-build.log"; exit 1;
+}
+cp "$control/specs/Lib.antt" "$out/control/src/Contract.antt"
+status=0
+ANTT_CACHE_DIR="$out/treasury-cache" antt check -j 6 "$out/control/src" \
+    > "$out/treasury-control.log" 2>&1 || status=$?
+test "$status" = 1
+# shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
+grep -F 'TypeMismatch: in `treasury-agrees`' "$out/treasury-control.log"
+cp rattle/src/lib.rt "$control/src/lib.rt"
+cp rattle/specs/Lib.antt "$control/specs/Lib.antt"
+sed -i '/^pub fn resolved(/,/^}/s/None => false/None => true/' "$control/src/lib.rt"
+sed -i '/^resolved inputs None/s/= false/= true/' "$control/specs/Lib.antt"
+sed -n '/^pub fn resolved(/,/^}/p' "$control/src/lib.rt" | grep -Fq 'None => true'
+grep -Fq 'resolved inputs None flight t r outputs = true' "$control/specs/Lib.antt"
+checks/prove.sh "$toolchain" "//${control##*/}:preflight" > "$out/resolved-build.log" 2>&1 || {
+    tail -20 "$out/resolved-build.log"; exit 1;
+}
+cp "$control/specs/Lib.antt" "$out/control/src/Contract.antt"
+status=0
+ANTT_CACHE_DIR="$out/resolved-cache" antt check -j 6 "$out/control/src" \
+    > "$out/resolved-control.log" 2>&1 || status=$?
+test "$status" = 1
+# shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
+grep -F 'TypeMismatch: in `resolved-agrees`' "$out/resolved-control.log"
+echo 'Eleven coordinated changes failed at the expected bridge statements.'

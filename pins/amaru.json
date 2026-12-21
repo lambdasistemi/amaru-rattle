@@ -52,6 +52,14 @@
     "inherent_value.rs": {
       "path": "amaru-ledger/src/rules/transaction/phase_one/outputs/inherent_value.rs",
       "hash": "sha256-jxfK289Z9XrqGSR8mfXONV5V76J88hpFax1+F8fTxrI="
+    },
+    "inputs.rs": {
+      "path": "amaru-ledger/src/rules/transaction/phase_one/inputs.rs",
+      "hash": "sha256-sx5LqfSmZIR7lSpqoL2aLc/agI/dS+rCQ4QqhMLrr0M="
+    },
+    "treasury.rs": {
+      "path": "amaru-ledger/src/rules/transaction/phase_one/treasury.rs",
+      "hash": "sha256-0kVHYAu6Wy+/vtUmaEZD8/81MEx7bz1IRNTL05kL7Q8="
     }
   }
 }
