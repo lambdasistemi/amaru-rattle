@@ -1,3 +1,4 @@
+import AmaruFees
 import AmaruCollateral
 import CardanoStake
 import TimeLeaves
@@ -61,6 +62,27 @@ private def observeCollateral : IO Unit := do
               inputs r d fee rate
             IO.println s!"collateral {fee} {rate} {flags} {inputs} {showCoin r} {showCoin d} {minimum} {showCoin result}"
 
+private def observeFees : IO Unit := do
+  let points : List Nat := [0, 1, 2, 3, 5, 18446744073709551615]
+  let optional := none :: points.map some
+  let showCoin := fun (n : Option Nat) => (n.map toString).getD "-"
+  for bytes in points do
+    for slope in points do
+      for fixed in points do
+        let amount := NodeSpec.Fees.linearMinimum slope fixed bytes
+        if amount ≤ 18446744073709551615 then
+          for paid in points do
+            IO.println s!"linear {bytes} {slope} {fixed} {paid} {amount} {decide (amount ≤ paid)}"
+  for required in [0, 2, 18446744073709551615] do
+    for paid in points do
+      for flags in [:16] do
+        for inputs in [0, 5, 18446744073709551615] do
+          for r in optional do
+            for d in optional do
+              let result := AmaruFees.validate required paid (flags.testBit 3) (flags.testBit 0)
+                (flags.testBit 1) (flags.testBit 2) inputs r d 150
+              IO.println s!"fees {required} {paid} {flags} {inputs} {showCoin r} {showCoin d} {showCoin result}"
+
 def main : IO Unit := do
   let locks : List Nat := [0, 1, 2, 42, 18446744073709551614, 18446744073709551615]
   let endpoints := none :: locks.map some
@@ -72,6 +94,7 @@ def main : IO Unit := do
         IO.println s!"expire {n} {tag lo} {tag hi} {TimeLeaves.expire hi n}"
   observeStake locks
   observeCollateral
+  observeFees
   let slots : List Nat := [0, 1, 2, 42, 43, 18446744073709551614, 18446744073709551615]
   let bounds := none :: slots.map some
   for expected in [false, true] do

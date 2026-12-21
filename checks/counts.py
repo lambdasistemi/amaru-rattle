@@ -25,8 +25,38 @@ rates = ((0, 0), (1, 1), (2, 150), (3, 150), (1, 100), (maximum, 100), (maximum,
 charges = {(str(f), str(q), str(b), str(i), r, d)
            for (f, q), b, i, r, d in product(rates, range(8), points, optional, optional)}
 collateral = Counter()
+linear = {tuple(map(str, (z, a, b, p))) for z, a, b, p in product(points, repeat=4)
+          if a * z + b <= maximum}
+fees = {(str(m), str(p), str(b), str(i), r, d)
+        for m, p, b, i, r, d in product((0, 2, maximum), points, range(16),
+                                         (0, 5, maximum), optional, optional)}
+prices, payments = Counter(), Counter()
 for line in Path(sys.argv[1]).read_text().splitlines():
     fields = line.split()
+    if fields[0] == "linear":
+        _, z, a, b, paid, amount, result = fields
+        key = tuple(fields[1:5])
+        cost = int(a) * int(z) + int(b)
+        above = cost <= int(paid)
+        if key not in linear or amount != str(cost) or result != str(above).lower():
+            raise SystemExit(f"Unexpected linear fee row {line}")
+        linear.remove(key)
+        prices["accepted" if above else "rejected"] += 1
+        continue
+    if fields[0] == "fees":
+        _, required, paid, flags, i, r, d, result = fields
+        key = tuple(fields[1:-1])
+        if key not in fees:
+            raise SystemExit(f"Repeated or unexpected fee row {line}")
+        fees.remove(key)
+        active = int(flags) >= 8
+        net = int(i) - (0 if r == "-" else int(r))
+        ok = int(required) <= int(paid) and (not active or
+             (flags == "15" and net * 100 >= int(paid) * 150 and d in ("-", str(net))))
+        if result != (str(net if active else 0) if ok else "-"):
+            raise SystemExit(f"Wrong conditional fee result {line}")
+        payments[("active" if active else "inactive", "accepted" if ok else "rejected")] += 1
+        continue
     if fields[0] == "collateral":
         _, f, q, b, i, r, d, least, result = fields
         key = tuple(fields[1:7])
@@ -96,3 +126,8 @@ for rule, count in decisions.items():
 if charges:
     raise SystemExit(f"Missing collateral observation {min(charges)}")
 print("collateral", dict(sorted(collateral.items())))
+
+if linear or fees:
+    raise SystemExit("Missing linear or conditional fee rows")
+print("linear", dict(sorted(prices.items())))
+print("fees", dict(sorted(payments.items())))

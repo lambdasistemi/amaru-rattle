@@ -1,3 +1,4 @@
+import AmaruFees
 import AmaruCollateral
 import CardanoStake
 import TimeLinks
@@ -26,3 +27,8 @@ import AmaruInterval
 #print axioms NodeSpec.Collateral.minimum_tight
 #print axioms NodeSpec.Collateral.charge_iff
 #print axioms AmaruCollateral.assess_iff
+#print axioms NodeSpec.Fees.check_iff
+#print axioms NodeSpec.Fees.empty_iff
+#print axioms NodeSpec.Fees.nonempty_iff
+#print axioms NodeSpec.Fees.linear_iff
+#print axioms AmaruFees.validate_iff

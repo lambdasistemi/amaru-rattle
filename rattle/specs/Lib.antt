@@ -63,3 +63,13 @@ abbrev pub collateral : Bool → Bool → Bool → ℕ → Option ℕ → Option
 collateral k p a i r d f q =
     let c = i - refund r in
     cond (((((k && p) && a) && leb (refund r) i) && covered f q c) && declared_ok d c) (Some c) None
+
+abbrev pub size_fee : ℕ → ℕ → ℕ → ℕ
+size_fee bytes slope fixed = slope * bytes + fixed
+
+abbrev pub pays_size_fee : ℕ → ℕ → ℕ → ℕ → Bool
+pays_size_fee bytes slope fixed paid = leb (size_fee bytes slope fixed) paid
+
+abbrev pub fees : ℕ → ℕ → Bool → Bool → Bool → Bool → ℕ → Option ℕ → Option ℕ → ℕ → Option ℕ
+fees required paid active k p a i r d q =
+    cond (leb required paid) (cond active (collateral k p a i r d paid q) (Some 0)) None

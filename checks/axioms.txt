@@ -21,3 +21,8 @@
 'NodeSpec.Collateral.minimum_tight' depends on axioms: [propext]
 'NodeSpec.Collateral.charge_iff' depends on axioms: [propext, Quot.sound]
 'AmaruCollateral.assess_iff' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Fees.check_iff' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Fees.empty_iff' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Fees.nonempty_iff' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Fees.linear_iff' depends on axioms: [propext, Quot.sound]
+'AmaruFees.validate_iff' depends on axioms: [propext, Quot.sound]

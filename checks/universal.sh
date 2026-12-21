@@ -12,10 +12,10 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
-echo '0c2402a94db76cd101ea8043d7b5cda1480eb6bfa83d136d7d1365581c7fcbfc  rattle/src/lib.rt' | sha256sum -c -
+echo 'bff17cb64b6b1356a782a37f568f1e2c09db3fe6217a5c85bb9d490962c90a4f  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt} \
     Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
-(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral}.lean) > "$out/model.sha256"
+(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees}.lean) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
 
@@ -31,6 +31,8 @@ ANTT_CACHE_DIR="$out/cache" antt check -j 6 "$out/bridge/src" 2>&1 | tee "$out/b
 claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees,expire-agrees,register-agrees,retire-agrees,delegate-agrees,join-vote-agrees}
         ledger.Proof.{minimum-agrees,covered-agrees,covered-iff,collateral-agrees}
         ml.CardanoCollateral.{minimum_iff,minimum_tight,charge_iff} ml.AmaruCollateral.assess_iff
+        ledger.Proof.{size-fee-agrees,pays-size-fee-iff,fees-agree}
+        ml.CardanoFees.{check_iff,empty_iff,nonempty_iff,linear_iff} ml.AmaruFees.validate_iff
         ml.TimeLeaves.{start_iff,expire_iff}
         ml.CardanoStake.{register_iff,retire_iff,edit_price,delegate_iff,join_vote_iff})
 show=()
@@ -143,4 +145,21 @@ ANTT_CACHE_DIR="$out/assets-cache" antt check -j 6 "$out/control/src" \
 test "$status" = 1
 # shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
 grep -F 'TypeMismatch: in `collateral-agrees`' "$out/assets-control.log"
-echo 'Five coordinated changes failed at the expected bridge statements.'
+# The inactive branch returns zero even if a collateral amount was supplied.
+cp rattle/src/lib.rt "$control/src/lib.rt"
+cp rattle/specs/Lib.antt "$control/specs/Lib.antt"
+sed -i '/^pub fn fees(/,/^}/s/return Some(0);/return Some(1);/' "$control/src/lib.rt"
+sed -i '/^fees required/,/^    cond/s/(Some 0)/(Some 1)/' "$control/specs/Lib.antt"
+grep -Fq 'return Some(1);' "$control/src/lib.rt"
+grep -Fq 'paid q) (Some 1)' "$control/specs/Lib.antt"
+checks/prove.sh "$toolchain" "//${control##*/}:preflight" > "$out/fees-build.log" 2>&1 || {
+    tail -20 "$out/fees-build.log"; exit 1;
+}
+cp "$control/specs/Lib.antt" "$out/control/src/Contract.antt"
+status=0
+ANTT_CACHE_DIR="$out/fees-cache" antt check -j 6 "$out/control/src" \
+    > "$out/fees-control.log" 2>&1 || status=$?
+test "$status" = 1
+# shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
+grep -F 'TypeMismatch: in `fees-agree`' "$out/fees-control.log"
+echo 'Six coordinated changes failed at the expected bridge statements.'

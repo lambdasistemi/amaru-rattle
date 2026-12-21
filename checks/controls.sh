@@ -42,3 +42,11 @@ cp rattle/src/lib.rt "$tmp/src/lib.rt"
 sed -i 's/inputs < refund/inputs <= refund/' "$tmp/src/lib.rt"
 grep -Fq 'inputs <= refund' "$tmp/src/lib.rt"
 reject collateral
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/+ (fixed as u128)/+ (slope as u128)/' "$tmp/src/lib.rt"
+grep -Fq '+ (slope as u128)' "$tmp/src/lib.rt"
+reject size
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/paid < minimum/paid <= minimum/' "$tmp/src/lib.rt"
+grep -Fq 'paid <= minimum' "$tmp/src/lib.rt"
+reject fees

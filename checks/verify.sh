@@ -37,6 +37,9 @@ Rattle rejected reversing the special vote in a combined registration.
 Rattle rejected rounding with 98 instead of 99.
 Rattle rejected refusing an exact full return.
 Ignoring asset imbalance passed Rattle and failed collateral-agrees.
+Rattle rejected using the slope as the fixed charge.
+Rattle rejected treating an exact fee as insufficient.
+Charging one without redeemers passed Rattle and failed fees-agree.
 EOF
 cat "$out/controls.txt"
-echo "Verified preflight, native-script time, stake edits and collateral. Evidence in $out"
+echo "Verified preflight, native-script time, stake edits, collateral and fees. Evidence in $out"

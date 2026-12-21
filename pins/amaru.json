@@ -36,6 +36,10 @@
     "fees.rs": {
       "path": "amaru-ledger/src/rules/transaction/phase_one/fees.rs",
       "hash": "sha256-cVYkBkuH0RslTb5Yym38243bkIPtlGTUfEg3FByYkJk="
+    },
+    "price.rs": {
+      "path": "amaru-kernel/src/cardano/fee.rs",
+      "hash": "sha256-tBvJzNMWoQZAZSrMd3VuwKdtuI4ODWQmdav4GcoLuts="
     }
   }
 }

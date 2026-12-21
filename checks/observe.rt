@@ -62,6 +62,34 @@ fn main() {
             }
         }
     }
+    for bytes in points {
+        for slope in points {
+            for fixed in points {
+                let amount = preflight::size_fee(bytes, slope, fixed);
+                if amount <= 18446744073709551615u128 {
+                    for paid in points {
+                        println!("linear {} {} {} {} {} {}", bytes, slope, fixed, paid, amount,
+                                 preflight::pays_size_fee(bytes, slope, fixed, paid));
+                    }
+                }
+            }
+        }
+    }
+    for required in [0u64, 2, 18446744073709551615] {
+        for paid in points {
+            for flags in [0u8, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] {
+                for inputs in [0u64, 5, 18446744073709551615] {
+                    for r in optional {
+                        for d in optional {
+                            let out = preflight::fees(required, paid, flags & 8 != 0, flags & 1 != 0,
+                                                       flags & 2 != 0, flags & 4 != 0, inputs, r, d, 150);
+                            println!("fees {} {} {} {} {:?} {:?} {:?}", required, paid, flags, inputs, r, d, out);
+                        }
+                    }
+                }
+            }
+        }
+    }
     let slots: [u64; 7] = [0, 1, 2, 42, 43, 18446744073709551614, 18446744073709551615];
     let bounds: [Option<u64>; 8] = [None, Some(0), Some(1), Some(2), Some(42), Some(43),
                                     Some(18446744073709551614), Some(18446744073709551615)];

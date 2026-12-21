@@ -1,3 +1,7 @@
+from ledger.Contract use size_fee, pays_size_fee, fees
+from ml.CardanoFees use linear_minimum, linear_iff, check, Operations, Resolved
+from ml.AmaruFees use validate
+from ml.Init.Prelude use DecidableEq
 from Prim.Native.Nat use ◌*◌, ◌+◌, ◌/◌, ◌-◌
 from ledger.Contract use covered, minimum, collateral, refund, declared_ok
 from ml.Base.Nat use Nat-add, Nat-mul, Nat-sub, Nat-pred
@@ -300,3 +304,46 @@ collateral-agrees k p a i r d f q =
     charge-choice (ok c) c ∙
     ap (λ x. choose-charge (ok x) x) (net-agrees i r) ∙
     ap (λ b. choose-charge b n) (both enough (declared-agrees d n))
+
+pub size-fee-agrees : (bytes slope fixed : ℕ) →
+    size_fee bytes slope fixed ≡ linear_minimum slope fixed bytes
+size-fee-agrees bytes slope fixed =
+    ap (λ x. x + fixed) (mul-agrees slope bytes) ∙
+    add-agrees (Nat-mul slope bytes) fixed
+
+pub pays-size-fee-iff : (V : Type 0) (ops : Operations V) (r : Resolved V)
+    (dec : DecidableEq {0} V) (slope fixed bytes : ℕ) (empty : r.redeemer_count ≡ 0) →
+    (pays_size_fee bytes slope fixed r.fee ≡ true) ↔
+    (check {V' = V} ops r ⦃i1 = dec⦄ (linear_minimum slope fixed bytes) ≡ true)
+pays-size-fee-iff V ops r dec slope fixed bytes empty =
+    let cost = linear_minimum slope fixed bytes in
+    let eq = ap (λ x. leb x r.fee) (size-fee-agrees bytes slope fixed) ∙ le-agrees cost r.fee in
+    let rule = linear_iff V ops r dec slope fixed bytes empty in
+    (λ h. rule.1 (Nat-le_of_ble-eq_true cost r.fee (sym eq ∙ h)),
+     λ h. eq ∙ Nat-ble-eq_true_of_le cost r.fee (rule.0 h))
+
+abbrev fee-result : Bool → LOption {0} ℕ → LOption {0} ℕ
+fee-result active c = ite {0} {α = LOption {0} ℕ} (Eqᵖ {0} Bool active true)
+    ⦃h = inst_decidable_eq_bool active true⦄ c (Option-some-con 0)
+
+fee-branch : (active : Bool) (x : Option ℕ) →
+    encode (cond active x (some 0)) ≡ fee-result active (encode x)
+fee-branch true x = refl
+fee-branch false x = refl
+
+choose-paid : (p : Ω) (b : Bool) (r : Bool-Reflects b p) (x : Option ℕ) →
+    encode (cond b x none) ≡ ite {0} {α = LOption {0} ℕ} p
+        ⦃h = record { decide = b; reflects_decide = r }⦄ (encode x) Option-none-con
+choose-paid p true r x = refl
+choose-paid p false r x = refl
+
+pub fees-agree : (m f : ℕ) (active k p a : Bool) (i : ℕ) (r d : Option ℕ) (q : ℕ) →
+    encode (fees m f active k p a i r d q) ≡ validate m f active k p a i (encode r) (encode d) q
+fees-agree m f active k p a i r d q =
+    let c = collateral k p a i r d f q in
+    let x = cond active c (some 0) in
+    let valid = (inst_le_nat).le m f in
+    ap (λ b. encode (cond b x none)) (le-agrees m f) ∙
+    choose-paid valid (Nat-ble m f) (Nat-dec_le m f).reflects_decide x ∙
+    ap (λ v. ite {0} {α = LOption {0} ℕ} valid ⦃h = Nat-dec_le m f⦄ v Option-none-con)
+        (fee-branch active c ∙ ap (fee-result active) (collateral-agrees k p a i r d f q))

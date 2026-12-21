@@ -134,3 +134,32 @@ pub fn collateral(keys: bool, present: bool, assets: bool, inputs: u64,
     }
     Some(charge)
 }
+
+#[total]
+pub fn size_fee(bytes: u64, slope: u64, fixed: u64) -> u128
+    ensures { result ≡ specs.size_fee bytes slope fixed }
+{
+    (slope as u128) * (bytes as u128) + (fixed as u128)
+}
+
+#[total]
+pub fn pays_size_fee(bytes: u64, slope: u64, fixed: u64, paid: u64) -> bool
+    ensures { result ≡ specs.pays_size_fee bytes slope fixed paid }
+{
+    size_fee(bytes, slope, fixed) <= (paid as u128)
+}
+
+// The caller supplies the complete minimum, including any script charges.
+#[total]
+pub fn fees(minimum: u64, paid: u64, active: bool, keys: bool, present: bool, balanced: bool,
+            inputs: u64, returned: Option<u64>, declared: Option<u64>, rate: u16) -> Option<u64>
+    ensures { result ≡ specs.fees minimum paid active keys present balanced inputs returned declared rate }
+{
+    if paid < minimum {
+        return None;
+    }
+    if !active {
+        return Some(0);
+    }
+    collateral(keys, present, balanced, inputs, returned, declared, paid, rate)
+}
