@@ -1,3 +1,10 @@
+from Prim.Native.Nat use ◌*◌, ◌+◌, ◌/◌, ◌-◌
+from ledger.Contract use covered, minimum, collateral, refund, declared_ok
+from ml.Base.Nat use Nat-add, Nat-mul, Nat-sub, Nat-pred
+from ml.Init.Prelude use Option-get_d, Nat-le_of_ble-eq_true, Nat-ble-eq_true_of_le
+from ml.Base.Notation use ◌≤◌
+from ml.CardanoCollateral use net_charge, minimum_charge, minimum_iff
+from ml.AmaruCollateral use assess
 -- Common values in the Rattle contract and the actual Lean export.
 from Prim.Native.Nat use ℕ, zero, suc
 from native.Bool use leb, eqb
@@ -212,3 +219,84 @@ join-vote-agrees none p d v =
     enroll-choice (eqb d p) p v ∙
     ap (λ b. cond b (with-vote p v) Option-none-con) (eq-agrees d p) ∙
     choose-edit (Eqᵖ {0} ℕ d p) (Nat-beq d p) (Nat-dec_eq d p).reflects_decide (with-vote p v)
+
+-- Transport the widened arithmetic and the result of the collateral check.
+add-agrees : (a b : ℕ) → a + b ≡ Nat-add a b
+add-agrees a zero = grind_qf
+add-agrees a (suc b) = grind_qf (add-agrees a b)
+
+mul-agrees : (a b : ℕ) → a * b ≡ Nat-mul a b
+mul-agrees a zero = grind_qf
+mul-agrees a (suc b) = grind_qf (mul-agrees a b, add-agrees (Nat-mul a b) a)
+
+pub minimum-agrees : (fee rate : ℕ) → minimum fee rate ≡ minimum_charge fee rate
+minimum-agrees fee rate =
+    ap (λ n. (n + 99) / 100) (mul-agrees fee rate) ∙
+    ap (λ n. n / 100) (add-agrees (Nat-mul fee rate) 99)
+
+pub covered-agrees : (fee rate charge : ℕ) →
+    covered fee rate charge ≡ Nat-ble (Nat-mul fee rate) (Nat-mul charge 100)
+covered-agrees fee rate charge =
+    ap (λ n. leb n (charge * 100)) (mul-agrees fee rate) ∙
+    ap (leb (Nat-mul fee rate)) (mul-agrees charge 100) ∙
+    le-agrees (Nat-mul fee rate) (Nat-mul charge 100)
+
+pub covered-iff : (fee rate charge : ℕ) →
+    (covered fee rate charge ≡ true) ↔
+    ◌≤◌ {0} {α = ℕ} ⦃i = inst_le_nat⦄ (minimum_charge fee rate) charge
+covered-iff fee rate charge =
+    let bound = minimum_iff fee rate charge in
+    let eq = covered-agrees fee rate charge in
+    let cost = Nat-mul fee rate in
+    let paid = Nat-mul charge 100 in
+    (λ h. bound.1 (Nat-le_of_ble-eq_true cost paid (sym eq ∙ h)),
+     λ h. eq ∙ Nat-ble-eq_true_of_le cost paid (bound.0 h))
+
+pred-agrees : (a : ℕ) → a - 1 ≡ Nat-pred a
+pred-agrees zero = refl
+pred-agrees (suc a) = grind_qf
+
+sub-agrees : (a b : ℕ) → a - b ≡ Nat-sub a b
+sub-agrees a zero = grind_qf
+sub-agrees a (suc b) = grind_qf (sub-agrees a b, pred-agrees (Nat-sub a b))
+
+refund-agrees : (r : Option ℕ) → refund r ≡ Option-get_d {0} {α = ℕ} (encode r) 0
+refund-agrees none = refl
+refund-agrees (some n) = refl
+
+net-agrees : (i : ℕ) (r : Option ℕ) → i - refund r ≡ net_charge i (encode r)
+net-agrees i r = sub-agrees i (refund r) ∙ ap (Nat-sub i) (refund-agrees r)
+
+declared-agrees : (d : Option ℕ) (c : ℕ) →
+    declared_ok d c ≡ Option-all {0} (λ n. Nat-beq n c) (encode d)
+declared-agrees none c = refl
+declared-agrees (some n) c = eq-agrees n c
+
+abbrev land : Bool → Bool → Bool
+land a b = elim a as (λ _. Bool) [ false ↦ false | true ↦ b ]
+
+both : {a b x y : Bool} → a ≡ x → b ≡ y → (a && b) ≡ land x y
+both {a} {b} {x} {y} l r =
+    ap (λ t. t && b) l ∙ ap (λ t. x && t) r ∙ and-agrees x y
+
+abbrev choose-charge : Bool → ℕ → LOption {0} ℕ
+choose-charge b c = ite {0} {α = LOption {0} ℕ} (Eqᵖ {0} Bool b true)
+    ⦃h = inst_decidable_eq_bool b true⦄ (Option-some-con c) Option-none-con
+
+charge-choice : (b : Bool) (c : ℕ) →
+    encode (cond b (some c) none) ≡ choose-charge b c
+charge-choice false c = refl
+charge-choice true c = refl
+
+pub collateral-agrees : (k p a : Bool) (i : ℕ) (r d : Option ℕ) (f q : ℕ) →
+    encode (collateral k p a i r d f q) ≡ assess k p a i (encode r) (encode d) f q
+collateral-agrees k p a i r d f q =
+    let c = i - refund r in
+    let h = (((k && p) && a) && leb (refund r) i) in
+    let ok : ℕ → Bool = λ n. (h && covered f q n) && declared_ok d n in
+    let n = net_charge i (encode r) in
+    let in_range = le-agrees (refund r) i ∙ ap (λ x. Nat-ble x i) (refund-agrees r) in
+    let enough = both (both (both (and-agrees k p) refl) in_range) (covered-agrees f q n) in
+    charge-choice (ok c) c ∙
+    ap (λ x. choose-charge (ok x) x) (net-agrees i r) ∙
+    ap (λ b. choose-charge b n) (both enough (declared-agrees d n))

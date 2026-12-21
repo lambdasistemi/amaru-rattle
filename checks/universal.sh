@@ -12,10 +12,10 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
-echo '43e457c9bb4bd00c22bed3ae8b4652a98450fa7698d921401dec3b6df746082f  rattle/src/lib.rt' | sha256sum -c -
+echo '0c2402a94db76cd101ea8043d7b5cda1480eb6bfa83d136d7d1365581c7fcbfc  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt} \
     Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
-(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake}.lean) > "$out/model.sha256"
+(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral}.lean) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
 
@@ -29,6 +29,8 @@ cp rattle/specs/Lib.antt "$out/bridge/src/Contract.antt"
 cp Bridge.antt "$out/bridge/src/Proof.antt"
 ANTT_CACHE_DIR="$out/cache" antt check -j 6 "$out/bridge/src" 2>&1 | tee "$out/bridge.log"
 claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees,expire-agrees,register-agrees,retire-agrees,delegate-agrees,join-vote-agrees}
+        ledger.Proof.{minimum-agrees,covered-agrees,covered-iff,collateral-agrees}
+        ml.CardanoCollateral.{minimum_iff,minimum_tight,charge_iff} ml.AmaruCollateral.assess_iff
         ml.TimeLeaves.{start_iff,expire_iff}
         ml.CardanoStake.{register_iff,retire_iff,edit_price,delegate_iff,join_vote_iff})
 show=()
@@ -124,4 +126,21 @@ ANTT_CACHE_DIR="$out/delegate-cache" antt check -j 6 "$out/control/src" \
 test "$status" = 1
 # shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
 grep -F 'TypeMismatch: in `delegate-agrees`' "$out/delegate-control.log"
-echo 'Four coordinated changes failed at the expected bridge statements.'
+# Omit the token-balance guard in both the code and contract.
+cp rattle/src/lib.rt "$control/src/lib.rt"
+cp rattle/specs/Lib.antt "$control/specs/Lib.antt"
+sed -i 's/!keys || !present || !assets/!keys || !present/' "$control/src/lib.rt"
+sed -i 's/(k && p) && a/(k \&\& p) \&\& true/' "$control/specs/Lib.antt"
+grep -Fq 'if !keys || !present {' "$control/src/lib.rt"
+grep -Fq '(k && p) && true' "$control/specs/Lib.antt"
+checks/prove.sh "$toolchain" "//${control##*/}:preflight" > "$out/assets-build.log" 2>&1 || {
+    tail -20 "$out/assets-build.log"; exit 1;
+}
+cp "$control/specs/Lib.antt" "$out/control/src/Contract.antt"
+status=0
+ANTT_CACHE_DIR="$out/assets-cache" antt check -j 6 "$out/control/src" \
+    > "$out/assets-control.log" 2>&1 || status=$?
+test "$status" = 1
+# shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
+grep -F 'TypeMismatch: in `collateral-agrees`' "$out/assets-control.log"
+echo 'Five coordinated changes failed at the expected bridge statements.'

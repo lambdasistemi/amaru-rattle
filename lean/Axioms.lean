@@ -1,3 +1,4 @@
+import AmaruCollateral
 import CardanoStake
 import TimeLinks
 import TimeLeaves
@@ -21,3 +22,7 @@ import AmaruInterval
 #print axioms NodeSpec.Stake.edit_price
 #print axioms NodeSpec.Stake.delegate_iff
 #print axioms NodeSpec.Stake.join_vote_iff
+#print axioms NodeSpec.Collateral.minimum_iff
+#print axioms NodeSpec.Collateral.minimum_tight
+#print axioms NodeSpec.Collateral.charge_iff
+#print axioms AmaruCollateral.assess_iff

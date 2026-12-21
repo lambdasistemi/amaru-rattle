@@ -32,6 +32,10 @@
     "resettable.rs": {
       "path": "amaru-ledger/src/state/volatile/resettable.rs",
       "hash": "sha256-wOBmmo3ecfHaGOXEt46TrQ3z6YuaoAk0FSMXkPoHgo4="
+    },
+    "fees.rs": {
+      "path": "amaru-ledger/src/rules/transaction/phase_one/fees.rs",
+      "hash": "sha256-cVYkBkuH0RslTb5Yym38243bkIPtlGTUfEg3FByYkJk="
     }
   }
 }

@@ -42,6 +42,26 @@ fn main() {
             }
         }
     }
+    let points: [u64; 6] = [0, 1, 2, 3, 5, 18446744073709551615];
+    let optional: [Option<u64>; 7] = [None, Some(0), Some(1), Some(2), Some(3), Some(5),
+                                      Some(18446744073709551615)];
+    let rates: [(u64, u16); 7] = [(0, 0), (1, 1), (2, 150), (3, 150), (1, 100),
+                                   (18446744073709551615, 100), (18446744073709551615, 65535)];
+    for (fee, rate) in rates {
+        let minimum = preflight::minimum(fee, rate);
+        for flags in [0u8, 1, 2, 3, 4, 5, 6, 7] {
+            for inputs in points {
+                for r in optional {
+                    for d in optional {
+                        let amount = preflight::collateral(flags & 1 != 0, flags & 2 != 0, flags & 4 != 0,
+                                                           inputs, r, d, fee, rate);
+                        println!("collateral {} {} {} {} {:?} {:?} {} {:?}",
+                                 fee, rate, flags, inputs, r, d, minimum, amount);
+                    }
+                }
+            }
+        }
+    }
     let slots: [u64; 7] = [0, 1, 2, 42, 43, 18446744073709551614, 18446744073709551615];
     let bounds: [Option<u64>; 8] = [None, Some(0), Some(1), Some(2), Some(42), Some(43),
                                     Some(18446744073709551614), Some(18446744073709551615)];

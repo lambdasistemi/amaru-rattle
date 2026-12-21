@@ -95,3 +95,42 @@ pub fn join_vote(present: bool, price: u64, deposit: u64, no_confidence: bool) -
         Some(_) => delegate(true, no_confidence),
     }
 }
+
+// A u64 fee times a u16 percentage plus 99 fits in u128.
+#[total]
+pub fn covered(fee: u64, rate: u16, charge: u64) -> bool
+    ensures { result ≡ specs.covered fee rate charge }
+{
+    (fee as u128) * (rate as u128) <= (charge as u128) * 100
+}
+
+#[total]
+pub fn minimum(fee: u64, rate: u16) -> u128
+    ensures { result ≡ specs.minimum fee rate }
+{
+    ((fee as u128) * (rate as u128) + 99) / 100
+}
+
+#[total]
+pub fn collateral(keys: bool, present: bool, assets: bool, inputs: u64,
+                  returned: Option<u64>, declared: Option<u64>, fee: u64, rate: u16) -> Option<u64>
+    ensures { result ≡ specs.collateral keys present assets inputs returned declared fee rate }
+{
+    if !keys || !present || !assets {
+        return None;
+    }
+    let refund = match returned { None => 0, Some(r) => r };
+    if inputs < refund {
+        return None;
+    }
+    let charge = inputs - refund;
+    if !covered(fee, rate, charge) {
+        return None;
+    }
+    if let Some(total) = declared {
+        if total != charge {
+            return None;
+        }
+    }
+    Some(charge)
+}

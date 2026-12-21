@@ -1,4 +1,4 @@
-from Prim.Native.Nat use ℕ
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌/◌, ◌-◌
 from native.Bool use leb, ltb, eqb
 from std.Bool use Bool, cond, not, false, true, ◌&&◌
 from std.Option use Option, none as None, some as Some
@@ -44,3 +44,22 @@ delegate false _ = None
 abbrev pub join_vote : Bool → ℕ → ℕ → Bool → Option Bool
 join_vote true _ _ _ = None
 join_vote false p d v = cond (eqb d p) (Some v) None
+
+abbrev pub covered : ℕ → ℕ → ℕ → Bool
+covered fee rate charge = leb (fee * rate) (charge * 100)
+
+abbrev pub minimum : ℕ → ℕ → ℕ
+minimum fee rate = (fee * rate + 99) / 100
+
+abbrev pub refund : Option ℕ → ℕ
+refund None = 0
+refund (Some r) = r
+
+abbrev pub declared_ok : Option ℕ → ℕ → Bool
+declared_ok None _ = true
+declared_ok (Some d) c = eqb d c
+
+abbrev pub collateral : Bool → Bool → Bool → ℕ → Option ℕ → Option ℕ → ℕ → ℕ → Option ℕ
+collateral k p a i r d f q =
+    let c = i - refund r in
+    cond (((((k && p) && a) && leb (refund r) i) && covered f q c) && declared_ok d c) (Some c) None

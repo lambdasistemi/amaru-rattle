@@ -40,9 +40,11 @@ enum Outcome {
 }
 
 mod accounts;
+mod collateral;
 fn main() {
     observe_time();
     accounts::observe();
+    collateral::observe();
     let slots = [0, 1, 2, 42, 43, u64::MAX - 1, u64::MAX];
     let bounds = [None]
         .into_iter()

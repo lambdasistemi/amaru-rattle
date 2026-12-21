@@ -34,3 +34,11 @@ cp rattle/src/lib.rt "$tmp/src/lib.rt"
 sed -i 's/delegate(true, no_confidence)/delegate(true, !no_confidence)/' "$tmp/src/lib.rt"
 grep -q 'delegate(true, !no_confidence)' "$tmp/src/lib.rt"
 reject join
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/+ 99) \/ 100/+ 98) \/ 100/' "$tmp/src/lib.rt"
+grep -Fq '+ 98) / 100' "$tmp/src/lib.rt"
+reject minimum
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/inputs < refund/inputs <= refund/' "$tmp/src/lib.rt"
+grep -Fq 'inputs <= refund' "$tmp/src/lib.rt"
+reject collateral

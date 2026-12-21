@@ -1,3 +1,4 @@
+import AmaruCollateral
 import CardanoStake
 import TimeLeaves
 import AmaruInterval
@@ -45,6 +46,21 @@ private def observeStake (amounts : List Nat) : IO Unit := do
                 IO.println s!"delegate {row} {nc} {selected (.delegate v) stored balance}"
               IO.println s!"join {row} {nc} {selected (.joinVote d v) p 0}"
 
+private def observeCollateral : IO Unit := do
+  let points : List Nat := [0, 1, 2, 3, 5, 18446744073709551615]
+  let optional := none :: points.map some
+  let showCoin := fun (n : Option Nat) => (n.map toString).getD "-"
+  for (fee, rate) in [(0, 0), (1, 1), (2, 150), (3, 150), (1, 100),
+                      (18446744073709551615, 100), (18446744073709551615, 65535)] do
+    let minimum := NodeSpec.Collateral.minimumCharge fee rate
+    for flags in [:8] do
+      for inputs in points do
+        for r in optional do
+          for d in optional do
+            let result := AmaruCollateral.assess (flags.testBit 0) (flags.testBit 1) (flags.testBit 2)
+              inputs r d fee rate
+            IO.println s!"collateral {fee} {rate} {flags} {inputs} {showCoin r} {showCoin d} {minimum} {showCoin result}"
+
 def main : IO Unit := do
   let locks : List Nat := [0, 1, 2, 42, 18446744073709551614, 18446744073709551615]
   let endpoints := none :: locks.map some
@@ -55,6 +71,7 @@ def main : IO Unit := do
         IO.println s!"start {n} {tag lo} {tag hi} {TimeLeaves.start lo n}"
         IO.println s!"expire {n} {tag lo} {tag hi} {TimeLeaves.expire hi n}"
   observeStake locks
+  observeCollateral
   let slots : List Nat := [0, 1, 2, 42, 43, 18446744073709551614, 18446744073709551615]
   let bounds := none :: slots.map some
   for expected in [false, true] do

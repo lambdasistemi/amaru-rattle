@@ -17,8 +17,29 @@ votes = ("delegate", "join")
 expected.update((rule, *key, target) for key in stake for rule in votes for target in ("false", "true")
                 if rule != "delegate" or key[-1] == "0")
 decisions = {rule: Counter() for rule in ("register", "retire", "legacy", *votes)}
+# Enumerate the collateral domain independently of the observer programs.
+maximum = 2**64 - 1
+points = (0, 1, 2, 3, 5, maximum)
+optional = ("-", *map(str, points))
+rates = ((0, 0), (1, 1), (2, 150), (3, 150), (1, 100), (maximum, 100), (maximum, 65535))
+charges = {(str(f), str(q), str(b), str(i), r, d)
+           for (f, q), b, i, r, d in product(rates, range(8), points, optional, optional)}
+collateral = Counter()
 for line in Path(sys.argv[1]).read_text().splitlines():
     fields = line.split()
+    if fields[0] == "collateral":
+        _, f, q, b, i, r, d, least, result = fields
+        key = tuple(fields[1:7])
+        if key not in charges:
+            raise SystemExit(f"Unexpected or repeated collateral case {line}")
+        charges.remove(key)
+        minimum = -(-(int(f) * int(q)) // 100)
+        net = int(i) - (0 if r == "-" else int(r))
+        ok = b == "7" and net >= minimum and d in ("-", str(net))
+        if least != str(minimum) or result != (str(net) if ok else "-"):
+            raise SystemExit(f"Wrong collateral amount {line}")
+        collateral["accepted" if ok else "rejected"] += 1
+        continue
     if fields[0] in decisions:
         rule, view, price, stored, rewards, amount, *target, result = fields
         key = tuple(fields[:-1])
@@ -71,3 +92,7 @@ if expected:
     raise SystemExit(f"Missing stake decision {min(expected)}")
 for rule, count in decisions.items():
     print(rule, dict(sorted(count.items())))
+
+if charges:
+    raise SystemExit(f"Missing collateral observation {min(charges)}")
+print("collateral", dict(sorted(collateral.items())))

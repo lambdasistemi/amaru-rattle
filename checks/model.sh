@@ -5,7 +5,7 @@ dst=${1:?pass a fresh project directory}
 mkdir -p "$dst/model"
 cp -R lean lakefile.toml lean-toolchain lake-manifest.json "$dst/"
 cmp lean-toolchain "$CARDANO_LEAN/lean-toolchain"
-cp "$CARDANO_LEAN"/lean/{CardanoInterval,CardanoTimelock,CardanoStake}.lean "$dst/model/"
+cp "$CARDANO_LEAN"/lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral}.lean "$dst/model/"
 cd "$dst"
 lake build
 lake env lean -DwarningAsError=true lean/Axioms.lean > axioms.txt

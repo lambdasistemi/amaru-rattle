@@ -76,6 +76,8 @@ A difference gives `diff` exit status 1.
 ```sh
 diff -u "$before/export/tree/src/CardanoInterval.antt" "$after/export/tree/src/CardanoInterval.antt"
 diff -u "$before/export/tree/src/CardanoStake.antt" "$after/export/tree/src/CardanoStake.antt"
+diff -u "$before/export/tree/src/CardanoCollateral.antt" "$after/export/tree/src/CardanoCollateral.antt"
+diff -u "$before/export/tree/src/AmaruCollateral.antt" "$after/export/tree/src/AmaruCollateral.antt"
 diff -u "$before/export/tree/src/TimeLeaves.antt" "$after/export/tree/src/TimeLeaves.antt"
 diff -u "$before/export/tree/src/AmaruInterval.antt" "$after/export/tree/src/AmaruInterval.antt"
 ```
@@ -84,7 +86,7 @@ For the example, expect the new theorem and its imports in `AmaruInterval.antt`
 and no change in `CardanoInterval.antt`. Only after accounting for every change, run
 
 ```sh
-(cd "$after/export/tree/src" && sha256sum AmaruInterval.antt CardanoInterval.antt TimeLeaves.antt CardanoStake.antt) \
+(cd "$after/export/tree/src" && sha256sum AmaruInterval.antt CardanoInterval.antt TimeLeaves.antt CardanoStake.antt CardanoCollateral.antt AmaruCollateral.antt) \
   > "$after/reviewed.sha256" && cp "$after/reviewed.sha256" pins/translation.sha256
 nix run .
 ```
@@ -102,7 +104,7 @@ the artifact copy in [CI](.github/workflows/ci.yml) and the README table.
 
 For changed behavior, extend `checks/observe.rs`, `checks/observe.rt` and
 `lean/Observe.lean` together. Review sample counts. Run `nix run .` and check
-all nine controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
+all twelve controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
 error change must pass Rattle and fail the bridge.
 
 Open a PR against [lambdasistemi/amaru-rattle main](https://github.com/lambdasistemi/amaru-rattle/pulls)
