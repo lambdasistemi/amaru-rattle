@@ -1,3 +1,5 @@
+from ledger.Contract use native_ok, available, allowed, witness_error
+from ml.WitnessChecks use native_ok as native_lean, available as available_lean, allowed as allowed_lean, WitnessChecks-first as first_lean
 from std.List use List, [], ◌∷◌
 from native.List use length
 from ml.Init.Prelude use List as LList, List-nil-con, List-cons-con, List-length
@@ -379,3 +381,27 @@ any-agrees bs = ap (leb 1) (successes-agree bs) ∙ le-agrees 1 (count_lean (chi
 
 pub at-least-agrees : (m : ℕ) (bs : List Bool) → at_least m bs ≡ threshold_lean m (children bs)
 at-least-agrees m bs = ap (leb m) (successes-agree bs) ∙ le-agrees m (count_lean (children bs))
+
+pub native-ok-agrees : (n p : Bool) → native_ok n p ≡ native_lean n p
+native-ok-agrees false p = refl
+native-ok-agrees true p = refl
+
+pub available-agrees : (r w : Bool) → available r w ≡ available_lean r w
+available-agrees false w = refl
+available-agrees true w = refl
+
+pub allowed-agrees : (n r : Bool) → allowed n r ≡ allowed_lean n r
+allowed-agrees false r = refl
+allowed-agrees true false = refl
+allowed-agrees true true = refl
+
+choose-all : (bs : List Bool) (x y : ℕ) → cond (every bs) x y ≡ if-true (all_lean (children bs)) x y
+choose-all bs x y = bool-choice (every bs) x y ∙ ap (λ b. if-true b x y) (every-agrees bs)
+
+pub witness-agrees : (v a w : List Bool) →
+    witness_error v a w ≡ first_lean (children v) (children a) (children w)
+witness-agrees v a w =
+    choose-all v (cond (every a) (cond (every w) 0 3) 2) 1 ∙
+    ap (λ x. if-true (all_lean (children v)) x 1)
+      (choose-all a (cond (every w) 0 3) 2 ∙
+       ap (λ x. if-true (all_lean (children a)) x 2) (choose-all w 0 3))

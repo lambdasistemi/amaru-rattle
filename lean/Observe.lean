@@ -1,3 +1,4 @@
+import WitnessLinks
 import NativeLinks
 import AmaruFees
 import AmaruCollateral
@@ -101,6 +102,27 @@ private def observeNative : IO Unit := do
         unless NativeLinks.run c tree == v tree do throw (IO.userError "composition differs")
         IO.println s!"native {len} {mask} {n} {count} {v a} {v b} {v t} {v tree}"
 
+open NodeSpec.Timelock in
+private def observeWitnesses : IO Unit := do
+  let c : Context := ⟨[1], none, none⟩
+  let labels := fun (bits : Nat) => (List.range 3).filter bits.testBit
+  for n in [:8] do
+    for r in [:8] do
+      for w in [:8] do
+        for p in [:8] do
+          for phase in [0, 2] do
+            let need := labels n
+            let refs := labels r
+            let direct := labels w
+            let scripts : Witnesses := ((labels (w ||| r)).filter fun k => !phase.testBit k).map
+              fun k => (k, Script.sig (if p.testBit k then 1 else 0))
+            let result := WitnessLinks.inspect c need refs direct scripts
+            let bad := !scripts.all fun s => !need.contains s.1 || eval c s.2
+            let cover := WitnessLinks.inspect c need refs direct []
+            unless (result == 0) == checkScripts c need refs direct scripts do
+              throw (IO.userError "script selection differs")
+            IO.println s!"witness {n} {r} {w} {p} {phase} {bad} {cover} {result}"
+
 def main : IO Unit := do
   let locks : List Nat := [0, 1, 2, 42, 18446744073709551614, 18446744073709551615]
   let endpoints := none :: locks.map some
@@ -111,6 +133,7 @@ def main : IO Unit := do
         IO.println s!"start {n} {tag lo} {tag hi} {TimeLeaves.start lo n}"
         IO.println s!"expire {n} {tag lo} {tag hi} {TimeLeaves.expire hi n}"
   observeNative
+  observeWitnesses
   observeStake locks
   observeCollateral
   observeFees

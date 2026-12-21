@@ -91,3 +91,15 @@ any_child xs = leb 1 (successes xs)
 
 abbrev pub at_least : ℕ → List Bool → Bool
 at_least required xs = leb required (successes xs)
+
+abbrev pub native_ok : Bool → Bool → Bool
+native_ok needed passed = cond needed passed true
+
+abbrev pub available : Bool → Bool → Bool
+available referenced witnessed = cond referenced true witnessed
+
+abbrev pub allowed : Bool → Bool → Bool
+allowed needed referenced = needed && not referenced
+
+abbrev pub witness_error : List Bool → List Bool → List Bool → ℕ
+witness_error v a w = cond (every v) (cond (every a) (cond (every w) 0 3) 2) 1

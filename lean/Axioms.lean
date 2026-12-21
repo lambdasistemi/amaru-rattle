@@ -1,3 +1,4 @@
+import WitnessLinks
 import NativeLinks
 import AmaruFees
 import AmaruCollateral
@@ -40,3 +41,10 @@ import AmaruInterval
 #print axioms NativeLinks.run_eval
 #print axioms NativeLinks.run_valid
 #print axioms NativeLinks.run_stronger
+#print axioms WitnessChecks.first_iff
+#print axioms WitnessChecks.invalid_iff
+#print axioms WitnessChecks.missing_iff
+#print axioms WitnessChecks.extra_iff
+#print axioms WitnessLinks.inspect_iff
+#print axioms WitnessLinks.inspect_valid
+#print axioms WitnessLinks.direct_iff

@@ -32,10 +32,25 @@ fees = {(str(m), str(p), str(b), str(i), r, d)
                                          (0, 5, maximum), optional, optional)}
 native = {(length, mask, n) for length in range(7) for mask in range(1 << length)
           for n in [-(1 << 63), -1, *range(8), (1 << 63) - 1]}
+witness = set(product(range(8), range(8), range(8), range(8), (0, 2)))
+errors = Counter()
 outcomes = Counter()
 prices, payments = Counter(), Counter()
 for line in Path(sys.argv[1]).read_text().splitlines():
     fields = line.split()
+    if fields[0] == "witness":
+        key = tuple(map(int, fields[1:6]))
+        if key not in witness:
+            raise SystemExit(f"Unexpected or repeated witness row {line}")
+        witness.remove(key)
+        n, r, w, p, phase = key
+        bad = bool(n & (w | r) & ~phase & ~p)
+        coverage = 2 if n & ~(r | w) else 3 if w & (~n | r) else 0
+        result = 1 if bad else coverage
+        if fields[6:] != [str(bad).lower(), str(coverage), str(result)]:
+            raise SystemExit(f"Wrong script witness row {line}")
+        errors[result, coverage] += 1
+        continue
     if fields[0] == "native":
         key = tuple(map(int, fields[1:4]))
         if key not in native:
@@ -135,6 +150,9 @@ if preflight != dict(accepted=1792, network=6272, size=5376, interval=5376):
     raise SystemExit(f"Review preflight counts {preflight}")
 print("preflight", dict(sorted(preflight.items())))
 
+if witness:
+    raise SystemExit(f"Missing witness example {min(witness)}")
+print("witness", dict(sorted(errors.items())))
 if native:
     raise SystemExit(f"Missing native example {min(native)}")
 print("native", dict(sorted(outcomes.items())))

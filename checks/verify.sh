@@ -43,6 +43,9 @@ Charging one without redeemers passed Rattle and failed fees-agree.
 Rattle rejected counting unsuccessful children.
 Rattle rejected treating an exact threshold as insufficient.
 Reversing key membership passed Rattle and failed signature-agrees.
+Rattle rejected providing an extra witness for a referenced script.
+Rattle rejected treating an irrelevant failing script as required.
+Giving missing scripts priority over invalid native scripts passed Rattle and failed witness-agrees.
 EOF
 cat "$out/controls.txt"
-echo "Verified preflight, native scripts, stake edits, collateral and fees. Evidence in $out"
+echo "Verified preflight, native scripts, witnesses, stake edits, collateral and fees. Evidence in $out"

@@ -7,7 +7,7 @@ rattle_src=$(realpath "${3:?pass the Rattle toolchain}")
 cd "$here/.."
 tmp=$(mktemp -d)
 trap 'rm -r "$tmp"' EXIT
-cp "$1"/{kernel,ledger,phase,native,certificates,validation,diff_bind,resettable,fees,price}.rs "$tmp/"
+cp "$1"/{kernel,ledger,phase,native,certificates,validation,diff_bind,resettable,fees,price,scripts,native_scripts}.rs "$tmp/"
 sed -n '/^pub fn execute(/,/^}/p' "$tmp/ledger.rs" > "$tmp/interval.rs"
 sed -n '/^fn fail_on_tx_size_too_large(/,/^}/p; /^fn fail_on_network_mismatch(/,/^}/p' "$tmp/phase.rs" > "$tmp/guards.rs"
 # Confirm both valid and invalid transactions have the same ordering.
@@ -30,7 +30,15 @@ sed -n '/^pub fn size_fee(/,/^}/p' "$tmp/price.rs" > "$tmp/size_fee.rs"
 sed -n '/^pub(crate) struct DeclaredFees</,/^}/p; /^fn validate<C>(/,/^}/p' "$tmp/fees.rs" > "$tmp/fee_body.rs"
 sed -n '/^fn validate_collateral(/,/^}/p' "$tmp/fees.rs" > "$tmp/validate_collateral.rs"
 test "$(grep -c '^fn validate_collateral(' "$tmp/validate_collateral.rs")" = 1
-cp checks/{observe,accounts,collateral,fees_adapter}.rs "$tmp/"
+sed -n '/^fn collect_provided_scripts</,/^}/p; /^fn fail_on_script_symmetric_differences</,/^}/p' "$tmp/scripts.rs" > "$tmp/resolve.rs"
+sed -n '/^pub(super) fn execute(/,/^}/p' "$tmp/native_scripts.rs" > "$tmp/native_check.rs"
+grep -E '^    (super::native_scripts::execute|let required_scripts = fail_on_script_symmetric_differences)' "$tmp/scripts.rs" |
+    diff -u - <(cat <<'RUST'
+    super::native_scripts::execute(&provided_scripts, &required_script_hashes, witness_set, validity_interval)?;
+    let required_scripts = fail_on_script_symmetric_differences(
+RUST
+)
+cp checks/{observe,accounts,collateral,fees_adapter,witness}.rs "$tmp/"
 rustc --edition 2024 -A dead_code -A private_interfaces "$tmp/observe.rs" -o "$tmp/observe"
 "$tmp/observe" > "$tmp/rust"
 checks/model.sh "$tmp/project"
@@ -42,7 +50,7 @@ cmp "$tmp/rust" "$tmp/lean"
 "$tmp/sample" | sed -E 's/Some\(([^)]*)\)/\1/g; s/None/-/g' > "$tmp/rattle"
 cmp "$tmp/rattle" "$tmp/lean"
 python3 checks/counts.py "$tmp/lean" | tee "$(dirname "$results")/observations.txt"
-lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren
+lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks
 manifest="$PWD/pins/translation.sha256"
 (cd "$results/tree/src" && sha256sum --check "$manifest")
 for theorem in includes_eq accepts_iff refusal_iff preflight_iff first_error; do
@@ -67,4 +75,7 @@ done
 grep -Fq '"lean":"AmaruFees.validate_iff","kind":"thm"' "$results/out/draft/AmaruFees.jsonl"
 for theorem in successes_eq every_eq one_eq threshold_eq; do
   grep -Fq "\"lean\":\"NativeChildren.$theorem\",\"kind\":\"thm\"" "$results/out/draft/NativeChildren.jsonl"
+done
+for theorem in first_iff invalid_iff missing_iff extra_iff; do
+  grep -Fq "\"lean\":\"WitnessChecks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/WitnessChecks.jsonl"
 done

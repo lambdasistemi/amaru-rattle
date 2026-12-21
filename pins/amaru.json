@@ -40,6 +40,14 @@
     "price.rs": {
       "path": "amaru-kernel/src/cardano/fee.rs",
       "hash": "sha256-tBvJzNMWoQZAZSrMd3VuwKdtuI4ODWQmdav4GcoLuts="
+    },
+    "scripts.rs": {
+      "path": "amaru-ledger/src/rules/transaction/phase_one/scripts.rs",
+      "hash": "sha256-9a+5vd0pehxtCCAfkwBFAMMliv2IQvgx/rEZIKXViXc="
+    },
+    "native_scripts.rs": {
+      "path": "amaru-ledger/src/rules/transaction/phase_one/native_scripts.rs",
+      "hash": "sha256-NPSqpAVQh+I42q0I8BeVAKubf2NT8xgD6WyAml1B1xQ="
     }
   }
 }

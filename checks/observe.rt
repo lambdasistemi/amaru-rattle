@@ -30,6 +30,38 @@ fn main() {
             }
         }
     }
+    for n in 0u64..8 {
+        for r in 0u64..8 {
+            for w in 0u64..8 {
+                for p in 0u64..8 {
+                    for phase in [0u64, 2] {
+                        let mut valid = [true; 3];
+                        let mut seen = [true; 3];
+                        let mut exact = [true; 3];
+                        for k in 0usize..3 {
+                            let bit = 1u64 << k;
+                            let need = n & bit != 0;
+                            let by_ref = r & bit != 0;
+                            let witness = w & bit != 0;
+                            if phase & bit == 0 && (by_ref || witness) {
+                                valid[k] = preflight::native_ok(need, p & bit != 0);
+                            }
+                            if need {
+                                seen[k] = preflight::available(by_ref, witness);
+                            }
+                            if witness {
+                                exact[k] = preflight::allowed(need, by_ref);
+                            }
+                        }
+                        let bad = !preflight::every(&valid);
+                        let code = preflight::witness_error(&[], &seen, &exact);
+                        let result = preflight::witness_error(&valid, &seen, &exact);
+                        println!("witness {} {} {} {} {} {} {} {}", n, r, w, p, phase, bad, code, result);
+                    }
+                }
+            }
+        }
+    }
     // 0 absent, 1 base, 2 removed, 3 new, 4 withdrawn, 5 rebound.
     for view in [0u8, 1, 2, 3, 4, 5] {
         let present = view != 0 && view != 2;

@@ -12,10 +12,10 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
-echo 'e4275e50dd5da2a24b8721d6a62cb83344f1866ef4891368f9406429125df9a3  rattle/src/lib.rt' | sha256sum -c -
+echo '2640c3e0a665b4180e540b42d80f58824491b28d6f0a3884292e6122ff9aff75  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt,proofs/Invariants.antt} \
     Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
-(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees}.lean) > "$out/model.sha256"
+(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses}.lean) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
 
@@ -35,6 +35,8 @@ claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees
         ml.CardanoFees.{check_iff,empty_iff,nonempty_iff,linear_iff} ml.AmaruFees.validate_iff
         ledger.Proof.{successes-agree,signature-agrees,every-agrees,any-agrees,at-least-agrees}
         ml.NativeChildren.{successes-eq,every-eq,one-eq,threshold_eq}
+        ledger.Proof.{native-ok-agrees,available-agrees,allowed-agrees,witness-agrees}
+        ml.WitnessChecks.{first_iff,invalid_iff,missing_iff,extra_iff}
         ml.TimeLeaves.{start_iff,expire_iff}
         ml.CardanoStake.{register_iff,retire_iff,edit_price,delegate_iff,join_vote_iff})
 show=()
@@ -66,8 +68,8 @@ sha256sum --quiet -c "$out/sources.sha256"
 control=$(mktemp -d "$PWD/rattle/control.XXXXXXXX")
 trap 'rm -r "$control"' EXIT
 cp -R rattle/{BUILD.bazel,src,specs,proofs} "$control/"
-sed -i 's/return 2;/return 4;/' "$control/src/lib.rt"
-sed -i 's/) 0 3) 2)/) 0 3) 4)/' "$control/specs/Lib.antt"
+sed -i '/^pub fn preflight(/,/^}/s/return 2;/return 4;/' "$control/src/lib.rt"
+sed -i '/cond (leb bytes maximum)/s/) 0 3) 2)/) 0 3) 4)/' "$control/specs/Lib.antt"
 grep -q 'return 4;' "$control/src/lib.rt"
 checks/prove.sh "$toolchain" "//${control##*/}:preflight" > "$out/control-build.log" 2>&1 || {
     tail -20 "$out/control-build.log"; exit 1;
@@ -181,4 +183,21 @@ ANTT_CACHE_DIR="$out/member-cache" antt check -j 6 "$out/control/src" \
 test "$status" = 1
 # shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
 grep -F 'TypeMismatch: in `signature-agrees`' "$out/member-control.log"
-echo 'Seven coordinated changes failed at the expected bridge statements.'
+
+cp rattle/src/lib.rt "$control/src/lib.rt"
+cp rattle/specs/Lib.antt "$control/specs/Lib.antt"
+sed -i 's/if !every(valid) { 1 }/if !every(provided) { 2 }/;s/else if !every(provided) { 2 }/else if !every(valid) { 1 }/' "$control/src/lib.rt"
+sed -i 's/cond (every v) (cond (every a) (cond (every w) 0 3) 2) 1/cond (every a) (cond (every v) (cond (every w) 0 3) 1) 2/' "$control/specs/Lib.antt"
+grep -Fq 'else if !every(valid)' "$control/src/lib.rt"
+grep -Fq 'cond (every a) (cond (every v)' "$control/specs/Lib.antt"
+checks/prove.sh "$toolchain" "//${control##*/}:preflight" > "$out/order-build.log" 2>&1 || {
+    tail -20 "$out/order-build.log"; exit 1;
+}
+cp "$control/specs/Lib.antt" "$out/control/src/Contract.antt"
+status=0
+ANTT_CACHE_DIR="$out/order-cache" antt check -j 6 "$out/control/src" \
+    > "$out/order-control.log" 2>&1 || status=$?
+test "$status" = 1
+# shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
+grep -F 'TypeMismatch: in `witness-agrees`' "$out/order-control.log"
+echo 'Eight coordinated changes failed at the expected bridge statements.'

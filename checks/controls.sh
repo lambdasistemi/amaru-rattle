@@ -58,3 +58,11 @@ cp rattle/src/lib.rt "$tmp/src/lib.rt"
 sed -i 's/required <= successes/required < successes/' "$tmp/src/lib.rt"
 grep -Fq 'required < successes' "$tmp/src/lib.rt"
 reject at_least
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/needed && !referenced/needed || !referenced/' "$tmp/src/lib.rt"
+grep -Fq 'needed || !referenced' "$tmp/src/lib.rt"
+reject allowed
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/!needed || passed/needed || passed/' "$tmp/src/lib.rt"
+grep -Fq '    needed || passed' "$tmp/src/lib.rt"
+reject native_ok

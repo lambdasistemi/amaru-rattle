@@ -204,3 +204,34 @@ pub fn at_least(required: u64, children: &[bool]) -> bool
 {
     required <= successes(children) as u64
 }
+
+#[total]
+pub fn native_ok(needed: bool, passed: bool) -> bool
+    ensures { result ≡ specs.native_ok needed passed }
+{
+    !needed || passed
+}
+
+#[total]
+pub fn available(referenced: bool, witnessed: bool) -> bool
+    ensures { result ≡ specs.available referenced witnessed }
+{
+    referenced || witnessed
+}
+
+#[total]
+pub fn allowed(needed: bool, referenced: bool) -> bool
+    ensures { result ≡ specs.allowed needed referenced }
+{
+    needed && !referenced
+}
+
+#[total]
+pub fn witness_error(valid: &[bool], provided: &[bool], exact: &[bool]) -> u8
+    ensures { result ≡ specs.witness_error valid.now provided.now exact.now }
+{
+    if !every(valid) { 1 }
+    else if !every(provided) { 2 }
+    else if !every(exact) { 3 }
+    else { 0 }
+}
