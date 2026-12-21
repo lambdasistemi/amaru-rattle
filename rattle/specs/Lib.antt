@@ -1,0 +1,22 @@
+from Prim.Native.Nat use ℕ
+from native.Bool use leb, ltb
+from std.Bool use Bool, cond, not, true, ◌&&◌
+from std.Option use Option, none as None, some as Some
+
+abbrev pub lower : Option ℕ → ℕ → Bool
+lower None _ = true
+lower (Some l) slot = leb l slot
+
+abbrev pub upper : Option ℕ → ℕ → Bool
+upper None _ = true
+upper (Some h) slot = ltb slot h
+
+abbrev pub matches : Option Bool → Bool → Bool
+matches None _ = true
+matches (Some p) expected = cond p expected (not expected)
+
+abbrev pub classify : Bool → Option Bool → ℕ → ℕ → ℕ → Option ℕ → Option ℕ → ℕ
+classify expected provided bytes maximum slot lo hi =
+  cond (matches provided expected)
+    (cond (leb bytes maximum) (cond (lower lo slot && upper hi slot) 0 3) 2)
+    1

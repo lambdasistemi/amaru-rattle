@@ -1,0 +1,33 @@
+#![targets("x86_64-linux")]
+
+#[total]
+pub fn includes(slot: u64, lo: Option<u64>, hi: Option<u64>) -> bool
+    ensures { result ≡ (specs.lower lo slot && specs.upper hi slot) }
+{
+    match (lo, hi) {
+        (None, None) => true,
+        (None, Some(h)) => slot < h,
+        (Some(l), None) => slot >= l,
+        (Some(l), Some(h)) => slot >= l && slot < h,
+    }
+}
+
+// 0 = continue, 1 = wrong network, 2 = too large, 3 = outside the interval.
+#[total]
+pub fn preflight(expected: bool, provided: Option<bool>, bytes: u64, maximum: u32,
+                 slot: u64, lo: Option<u64>, hi: Option<u64>) -> u8
+    ensures { result ≡ specs.classify expected provided bytes maximum slot lo hi }
+{
+    if let Some(network) = provided {
+        if expected != network {
+            return 1;
+        }
+    }
+    if bytes > maximum as u64 {
+        return 2;
+    }
+    if !includes(slot, lo, hi) {
+        return 3;
+    }
+    0
+}

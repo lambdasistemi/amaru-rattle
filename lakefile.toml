@@ -1,0 +1,10 @@
+name = "amaruPreflight"
+defaultTargets = ["AmaruInterval"]
+
+[[lean_lib]]
+name = "Payment"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "AmaruInterval"
+srcDir = "lean"

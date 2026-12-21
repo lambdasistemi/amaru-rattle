@@ -4,14 +4,59 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
-permissions:
-  contents: read
+
 jobs:
   build-gate:
     name: Build Gate
-    runs-on: nixos
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, nixos, epyc]
     steps:
-      - run: echo "Repository initialization only. No claims checked."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the pinned verifier
+        run: nix build --no-update-lock-file --no-link --print-out-paths
+  verify:
+    name: Universal correspondence
+    needs: build-gate
+    runs-on: [self-hosted, nixos, epyc]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the contracts, compare the pinned Rust functions and run both controls
+        run: |
+          set -euo pipefail
+          nix run --no-update-lock-file .
+          git diff --exit-code
+      - name: Show the verified statements
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          cp .work/proofs.*/{preflight-agrees,interval-agrees,includes-iff}.txt evidence/
+          cp .work/proofs.*/sources.sha256 pins/* evidence/
+          {
+            echo '## Amaru transaction preflight'
+            echo 'Network, transaction size and validity interval passed. Both AnTT kernels checked the bridge.'
+            echo 'The comparison covers 18,816 samples of extracted Rust predicates. Neither the full Rust node nor the linked executable is proved.'
+            for file in evidence/*.txt; do
+              echo '~~~'
+              cat "$file"
+              echo '~~~'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-statements
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: error

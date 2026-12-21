@@ -1,0 +1,97 @@
+-- Common values in the Rattle contract and the actual Lean export.
+from Prim.Native.Nat use ℕ, zero, suc
+from native.Bool use leb
+from std.Bool use Bool, false, true, cond, ◌&&◌
+from std.Option use Option, some, none
+from std.Path use ap, refl, sym, ◌≡◌, ◌∙◌
+from ledger.Contract use classify, lower, upper, matches
+from ml.Base.Prop use Ω
+from ml.Base.Nat use Nat-ble
+from ml.Base.Explicit use Eqᵖ
+from ml.Init.Prelude use
+    Option as LOption, Option-none-con, Option-some-con, Bool-beq, Bool-Reflects,
+    Nat-dec_le, inst_le_nat, inst_decidable_eq_bool, ite
+from ml.Init.Data.Option.Basic use Option-all
+from ml.Payment use valid_at, InInterval, interval_iff
+from std.Logic use ◌↔◌
+from ml.AmaruInterval use preflight, NodeSpec-AmaruInterval-code as code, first_error
+
+abbrev pub encode : {A : Type 0} → Option A → LOption {0} A
+encode none = Option-none-con
+encode (some x) = Option-some-con x
+
+-- Native comparison and Lean's recursive comparison agree at arbitrary naturals.
+pub le-agrees : (a b : ℕ) → leb a b ≡ Nat-ble a b
+le-agrees zero b = grind_qf
+le-agrees (suc a) zero = grind_qf
+le-agrees (suc a) (suc b) = grind_qf (le-agrees a b)
+
+pub lower-agrees : (l : Option ℕ) (s : ℕ) →
+    lower l s ≡ Option-all {0} (λ x. Nat-ble x s) (encode l)
+lower-agrees none s = refl
+lower-agrees (some x) s = le-agrees x s
+
+pub upper-agrees : (h : Option ℕ) (s : ℕ) →
+    upper h s ≡ Option-all {0} (Nat-ble (suc s)) (encode h)
+upper-agrees none s = refl
+upper-agrees (some x) s = le-agrees (suc s) x
+
+pub network-agrees : (p : Option Bool) (e : Bool) →
+    matches p e ≡ Option-all {0} (λ x. Bool-beq x e) (encode p)
+network-agrees none e = refl
+network-agrees (some true) true = refl
+network-agrees (some true) false = refl
+network-agrees (some false) true = refl
+network-agrees (some false) false = refl
+
+and-agrees : (a b : Bool) → (a && b) ≡ (elim a as (λ _. Bool) [ false ↦ false | true ↦ b ])
+and-agrees false b = refl
+and-agrees true b = refl
+
+pub interval-agrees : (s : ℕ) (l h : Option ℕ) →
+    (lower l s && upper h s) ≡ valid_at s (encode l) (encode h)
+interval-agrees s l h = rw (lower-agrees l s, upper-agrees h s) (and-agrees (Option-all {0} (λ x. Nat-ble x s) (encode l))
+    (Option-all {0} (Nat-ble (suc s)) (encode h)))
+
+-- Lean's dependent if carries an erased proof of the branch decision.
+choose : (p : Ω) (b : Bool) (r : Bool-Reflects b p) (x y : ℕ) →
+    cond b x y ≡ ite {0} {α = ℕ} p ⦃h = record { decide = b; reflects_decide = r }⦄ x y
+choose p false r x y = refl
+choose p true r x y = refl
+
+abbrev if-true : Bool → ℕ → ℕ → ℕ
+if-true b x y = ite {0} {α = ℕ} (Eqᵖ {0} Bool b true) ⦃h = inst_decidable_eq_bool b true⦄ x y
+
+bool-choice : (b : Bool) (x y : ℕ) → cond b x y ≡ if-true b x y
+bool-choice false x y = refl
+bool-choice true x y = refl
+
+abbrev fits : ℕ → ℕ → ℕ → ℕ
+fits n m x = ite {0} {α = ℕ} ((inst_le_nat).le n m) ⦃h = Nat-dec_le n m⦄ x 2
+
+size-choice : (n m x : ℕ) → cond (leb n m) x 2 ≡ fits n m x
+size-choice n m x =
+    ap (λ b. cond b x 2) (le-agrees n m) ∙
+    choose ((inst_le_nat).le n m) (Nat-ble n m) (Nat-dec_le n m).reflects_decide x 2
+
+-- The left side is the exact postcondition of the verified Rattle library.
+-- The right side is the executable Lean preflight, including the first error.
+pub preflight-agrees : (e : Bool) (p : Option Bool) (n m s : ℕ) (l h : Option ℕ) →
+    classify e p n m s l h ≡ code (preflight e (encode p) n m s (encode l) (encode h))
+preflight-agrees e p n m s l h =
+    let valid = valid_at s (encode l) (encode h) in
+    let network = Option-all {0} (λ x. Bool-beq x e) (encode p) in
+    let iv : cond (lower l s && upper h s) 0 3 ≡ if-true valid 0 3 =
+        ap (λ b. cond b 0 3) (interval-agrees s l h) ∙ bool-choice valid 0 3 in
+    let sz : cond (leb n m) (cond (lower l s && upper h s) 0 3) 2 ≡ fits n m (if-true valid 0 3) =
+        ap (λ x. cond (leb n m) x 2) iv ∙ size-choice n m (if-true valid 0 3) in
+    let accepted = fits n m (if-true valid 0 3) in
+    ap (λ x. cond (matches p e) x 1) sz ∙
+    ap (λ b. cond b accepted 1) (network-agrees p e) ∙
+    bool-choice network accepted 1 ∙
+    sym (first_error e (encode p) n m s (encode l) (encode h))
+
+-- Transport the result all the way to the inductive payment rule.
+pub includes-iff : (s : ℕ) (l h : Option ℕ) →
+    ((lower l s && upper h s) ≡ true) ↔ InInterval s (encode l) (encode h)
+includes-iff s l h = rw (interval-agrees s l h) (interval_iff s (encode l) (encode h))

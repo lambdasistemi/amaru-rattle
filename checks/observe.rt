@@ -1,0 +1,31 @@
+#![dialect(Rust)]
+
+fn main() {
+    let slots: [u64; 7] = [0, 1, 2, 42, 43, 18446744073709551614, 18446744073709551615];
+    let bounds: [Option<u64>; 8] = [None, Some(0), Some(1), Some(2), Some(42), Some(43),
+                                    Some(18446744073709551614), Some(18446744073709551615)];
+    let sizes: [(u64, u32); 7] = [(0, 0), (1, 0), (16383, 16384), (16384, 16384),
+                                 (16385, 16384), (4294967295, 4294967295),
+                                 (18446744073709551615, 4294967295)];
+    for expected in [false, true] {
+        for provided in [None, Some(false), Some(true)] {
+            for (bytes, maximum) in sizes {
+                for slot in slots {
+                    for lo in bounds {
+                        for hi in bounds {
+                            let code = preflight::preflight(expected, provided, bytes, maximum, slot, lo, hi);
+                            println!("{} {:?} {} {} {} {:?} {:?} {}", expected, provided,
+                                     bytes, maximum, slot, lo, hi, match code {
+                                0 => "accepted",
+                                1 => "network",
+                                2 => "size",
+                                3 => "interval",
+                                _ => "unknown",
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

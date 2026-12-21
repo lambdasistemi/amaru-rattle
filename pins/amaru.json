@@ -1,0 +1,17 @@
+{
+  "revision": "b9229d7e70f03a01a3b6a859d02bb32eb765524f",
+  "files": {
+    "kernel.rs": {
+      "path": "amaru-kernel/src/cardano/validity_interval.rs",
+      "hash": "sha256-hAab3ZZOSnW8IUTAGU/N/kDLPzyh9wAbf/sh3Osrvcg="
+    },
+    "ledger.rs": {
+      "path": "amaru-ledger/src/rules/transaction/phase_one/validity_interval.rs",
+      "hash": "sha256-rmd75fuE7elLLOh3qX0mk8SKnaAsnYDv+AK1NlSY+gs="
+    },
+    "phase.rs": {
+      "path": "amaru-ledger/src/rules/transaction/phase_one/mod.rs",
+      "hash": "sha256-NtjXR1UkdAkVKk0vMfoCd74lOdWNczAaRou+SNrERZg="
+    }
+  }
+}
