@@ -10,8 +10,29 @@ rules = ("start", "expire")
 remaining = set(product(rules, locks, bounds, bounds))
 counts = {rule: Counter() for rule in rules}
 preflight = Counter()
+stake = set(product(map(str, range(6)), locks, locks, locks, locks))
+expected = {(rule, *key) for key in stake for rule in ("register", "retire", "legacy")
+            if rule != "legacy" or key[-1] == "0"}
+decisions = {rule: Counter() for rule in ("register", "retire", "legacy")}
 for line in Path(sys.argv[1]).read_text().splitlines():
     fields = line.split()
+    if fields[0] in decisions:
+        rule, view, price, stored, rewards, amount, result = fields
+        key = tuple(fields[:-1])
+        if key not in expected:
+            raise SystemExit(f"Unexpected or repeated stake decision {line}")
+        expected.remove(key)
+        present = view not in ("0", "2")
+        if rule == "retire":
+            ok = present and (view in ("3", "4") or rewards == "0") and amount == stored
+            wanted = str(ok).lower()
+        else:
+            ok = not present and (rule == "legacy" or price == amount)
+            wanted = price if ok else "-"
+        if result != wanted:
+            raise SystemExit(f"Wrong stake decision {line}, expected {wanted}")
+        decisions[rule]["accepted" if ok else "rejected"] += 1
+        continue
     if len(fields) == 8:
         preflight[fields[-1]] += 1
         continue
@@ -39,3 +60,8 @@ for rule, count in counts.items():
 if preflight != dict(accepted=1792, network=6272, size=5376, interval=5376):
     raise SystemExit(f"Review preflight counts {preflight}")
 print("preflight", dict(sorted(preflight.items())))
+
+if expected:
+    raise SystemExit(f"Missing stake decision {min(expected)}")
+for rule, count in decisions.items():
+    print(rule, dict(sorted(count.items())))

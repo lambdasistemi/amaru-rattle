@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Assemble a fresh Lake project with the two upstream modules fixed by flake.lock.
+# Assemble a fresh Lake project with the upstream modules fixed by flake.lock.
 set -euo pipefail
 dst=${1:?pass a fresh project directory}
 mkdir -p "$dst/model"
 cp -R lean lakefile.toml lean-toolchain lake-manifest.json "$dst/"
 cmp lean-toolchain "$CARDANO_LEAN/lean-toolchain"
-cp "$CARDANO_LEAN"/lean/{CardanoInterval,CardanoTimelock}.lean "$dst/model/"
+cp "$CARDANO_LEAN"/lean/{CardanoInterval,CardanoTimelock,CardanoStake}.lean "$dst/model/"
 cd "$dst"
 lake build
 lake env lean -DwarningAsError=true lean/Axioms.lean > axioms.txt

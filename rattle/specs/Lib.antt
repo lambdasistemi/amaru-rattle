@@ -1,5 +1,5 @@
 from Prim.Native.Nat use ℕ
-from native.Bool use leb, ltb
+from native.Bool use leb, ltb, eqb
 from std.Bool use Bool, cond, not, false, true, ◌&&◌
 from std.Option use Option, none as None, some as Some
 
@@ -28,3 +28,11 @@ starts (Some l) lock = leb lock l
 abbrev pub expires : Option ℕ → ℕ → Bool
 expires None _ = false
 expires (Some h) lock = leb h lock
+
+abbrev pub register : Bool → ℕ → ℕ → Option ℕ
+register true _ _ = None
+register false p d = cond (eqb d p) (Some p) None
+
+abbrev pub retire : Option ℕ → ℕ → ℕ → Bool
+retire None _ _ = false
+retire (Some d) rewards refund = eqb rewards 0 && eqb refund d

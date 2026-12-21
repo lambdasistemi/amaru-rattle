@@ -1,6 +1,34 @@
+import CardanoStake
 import TimeLeaves
 import AmaruInterval
 open NodeSpec.AmaruInterval
+
+open NodeSpec.Stake
+
+private def observeStake (amounts : List Nat) : IO Unit := do
+  for view in [:6] do
+    for p in amounts do
+      for stored in amounts do
+        for rewards in amounts do
+          let current : Option Account := match view with
+            | 0 | 2 => none
+            | 3 => some ⟨stored, 0, none⟩
+            | 4 => some ⟨stored, 0, some .abstain⟩
+            | 5 => some ⟨stored, rewards, some .noConfidence⟩
+            | _ => some ⟨stored, rewards, some .abstain⟩
+          for d in amounts do
+            let row := s!"{view} {p} {stored} {rewards} {d}"
+            let created := fun n => match edit p current (.register n) with
+              | none => "-"
+              | some (some ⟨value, 0, none⟩) => toString value
+              | _ => "invalid-state"
+            IO.println s!"register {row} {created d}"
+            if d == 0 then IO.println s!"legacy {row} {created p}"
+            let removed := match edit p current (.retire d) with
+              | some none => "true"
+              | none => "false"
+              | _ => "invalid-state"
+            IO.println s!"retire {row} {removed}"
 
 def main : IO Unit := do
   let locks : List Nat := [0, 1, 2, 42, 18446744073709551614, 18446744073709551615]
@@ -11,6 +39,7 @@ def main : IO Unit := do
       for hi in endpoints do
         IO.println s!"start {n} {tag lo} {tag hi} {TimeLeaves.start lo n}"
         IO.println s!"expire {n} {tag lo} {tag hi} {TimeLeaves.expire hi n}"
+  observeStake locks
   let slots : List Nat := [0, 1, 2, 42, 43, 18446744073709551614, 18446744073709551615]
   let bounds := none :: slots.map some
   for expected in [false, true] do

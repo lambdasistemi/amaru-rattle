@@ -7,7 +7,7 @@ rattle_src=$(realpath "${3:?pass the Rattle toolchain}")
 cd "$here/.."
 tmp=$(mktemp -d)
 trap 'rm -r "$tmp"' EXIT
-cp "$1"/{kernel,ledger,phase,native}.rs "$tmp/"
+cp "$1"/{kernel,ledger,phase,native,certificates,validation,diff_bind,resettable}.rs "$tmp/"
 sed -n '/^pub fn execute(/,/^}/p' "$tmp/ledger.rs" > "$tmp/interval.rs"
 sed -n '/^fn fail_on_tx_size_too_large(/,/^}/p; /^fn fail_on_network_mismatch(/,/^}/p' "$tmp/phase.rs" > "$tmp/guards.rs"
 # Confirm both valid and invalid transactions have the same ordering.
@@ -25,7 +25,8 @@ done
 sed -e '/^[#]!\[targets(/d' -e '/^[#]\[total\]$/d' -e '/^    ensures { .* }$/d' \
     rattle/src/lib.rt > "$tmp/pure.rs"
 python3 checks/leaves.py "$tmp"
-cp checks/observe.rs "$tmp/"
+python3 checks/stake.py "$tmp"
+cp checks/{observe,accounts}.rs "$tmp/"
 rustc --edition 2024 -A dead_code -A private_interfaces "$tmp/observe.rs" -o "$tmp/observe"
 "$tmp/observe" > "$tmp/rust"
 checks/model.sh "$tmp/project"
@@ -37,7 +38,7 @@ cmp "$tmp/rust" "$tmp/lean"
 "$tmp/sample" | sed -E 's/Some\(([^)]*)\)/\1/g; s/None/-/g' > "$tmp/rattle"
 cmp "$tmp/rattle" "$tmp/lean"
 python3 checks/counts.py "$tmp/lean" | tee "$(dirname "$results")/observations.txt"
-lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves
+lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake
 manifest="$PWD/pins/translation.sha256"
 (cd "$results/tree/src" && sha256sum --check "$manifest")
 for theorem in includes_eq accepts_iff refusal_iff preflight_iff first_error; do
@@ -49,3 +50,6 @@ done
 test -f "$results/left-out.tsv" && test -f "$results/out/fail.tsv" || exit 1
 test ! -s "$results/left-out.tsv"
 test ! -s "$results/out/fail.tsv"
+for theorem in register_iff retire_iff edit_price; do
+  grep -Fq "\"lean\":\"NodeSpec.Stake.$theorem\",\"kind\":\"thm\"" "$results/out/draft/CardanoStake.jsonl"
+done

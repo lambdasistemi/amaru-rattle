@@ -29,6 +29,9 @@ Rattle rejected inclusive slot membership at the upper bound.
 Rattle rejected strict comparison at the start lock.
 The size-code mutation passed Rattle and failed preflight-agrees.
 The missing-upper-bound mutation passed Rattle and failed expire-agrees.
+Rattle rejected allowing a deposit above the price.
+Rattle rejected retirement with one unit of rewards.
+Approving removal of an absent account passed Rattle and failed retire-agrees.
 EOF
 cat "$out/controls.txt"
-echo "Verified preflight and native-script time checks. Evidence in $out"
+echo "Verified preflight, native-script time and stake edits. Evidence in $out"

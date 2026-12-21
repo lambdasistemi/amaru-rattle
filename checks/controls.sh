@@ -22,3 +22,11 @@ cp rattle/src/lib.rt "$tmp/src/lib.rt"
 sed -i 's/lock <= l/lock < l/' "$tmp/src/lib.rt"
 grep -q 'lock < l' "$tmp/src/lib.rt"
 reject starts
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/deposit != price/deposit < price/' "$tmp/src/lib.rt"
+grep -q 'deposit < price' "$tmp/src/lib.rt"
+reject register
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/rewards == 0/rewards < 2/' "$tmp/src/lib.rt"
+grep -q 'rewards < 2' "$tmp/src/lib.rt"
+reject retire

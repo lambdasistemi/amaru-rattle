@@ -16,6 +16,22 @@
     "native.rs": {
       "path": "amaru-kernel/src/cardano/native_script.rs",
       "hash": "sha256-PTV7uDObWB4FCqztbFfZI/50K+F6nHhOzvMZRiKfh7k="
+    },
+    "certificates.rs": {
+      "path": "amaru-ledger/src/rules/transaction/phase_one/certificates.rs",
+      "hash": "sha256-XF3B1bP2oK1PhmUZBfwK3O4EKiXvOfPGk/VEEsNcJaE="
+    },
+    "validation.rs": {
+      "path": "amaru-ledger/src/context/default/validation.rs",
+      "hash": "sha256-MHqqfmlTks9rKPHYMLZdDJkTydCcmDRcJEhn+CD6YqA="
+    },
+    "diff_bind.rs": {
+      "path": "amaru-ledger/src/state/volatile/fragment/diff_bind.rs",
+      "hash": "sha256-iLoEntAALq6ndQga7g5aXYSBffn3ZtBK14h2Oyud+cI="
+    },
+    "resettable.rs": {
+      "path": "amaru-ledger/src/state/volatile/resettable.rs",
+      "hash": "sha256-wOBmmo3ecfHaGOXEt46TrQ3z6YuaoAk0FSMXkPoHgo4="
     }
   }
 }

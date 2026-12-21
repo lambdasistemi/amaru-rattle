@@ -12,6 +12,28 @@ fn main() {
             }
         }
     }
+    // 0 absent, 1 base, 2 removed, 3 new, 4 withdrawn, 5 rebound.
+    for view in [0u8, 1, 2, 3, 4, 5] {
+        let present = view != 0 && view != 2;
+        for p in locks {
+            for stored in locks {
+                let deposit = if present { Some(stored) } else { None };
+                for rewards in locks {
+                    let balance = if view == 3 || view == 4 { 0 } else { rewards };
+                    for d in locks {
+                        println!("register {} {} {} {} {} {:?}", view, p, stored, rewards, d,
+                                 preflight::register(present, p, d));
+                        if d == 0 {
+                            println!("legacy {} {} {} {} {} {:?}", view, p, stored, rewards, d,
+                                     preflight::register(present, p, p));
+                        }
+                        println!("retire {} {} {} {} {} {}", view, p, stored, rewards, d,
+                                 preflight::retire(deposit, balance, d));
+                    }
+                }
+            }
+        }
+    }
     let slots: [u64; 7] = [0, 1, 2, 42, 43, 18446744073709551614, 18446744073709551615];
     let bounds: [Option<u64>; 8] = [None, Some(0), Some(1), Some(2), Some(42), Some(43),
                                     Some(18446744073709551614), Some(18446744073709551615)];

@@ -52,3 +52,28 @@ pub fn expires(upper: Option<u64>, lock: u64) -> bool
         Some(h) => h <= lock,
     }
 }
+
+// A successful explicit registration returns the new deposit.
+#[total]
+pub fn register(present: bool, price: u64, deposit: u64) -> Option<u64>
+    ensures { result ≡ specs.register present price deposit }
+{
+    if deposit != price {
+        return None;
+    }
+    if present {
+        return None;
+    }
+    Some(deposit)
+}
+
+// The price today is irrelevant. Refund the amount recorded for this account.
+#[total]
+pub fn retire(recorded: Option<u64>, rewards: u64, refund: u64) -> bool
+    ensures { result ≡ specs.retire recorded rewards refund }
+{
+    match recorded {
+        None => false,
+        Some(d) => refund == d && rewards == 0,
+    }
+}

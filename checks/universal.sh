@@ -12,10 +12,10 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
-echo 'd3d3246bc94cdef921ed6479d30a6db08c13653f1118348cf38c6a7b3a88bd16  rattle/src/lib.rt' | sha256sum -c -
+echo 'b39515511853c7116e276cbd2f7eb9811f036a3b7bb783ca0452342e2cfb381c  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt} \
     Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
-(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock}.lean) > "$out/model.sha256"
+(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake}.lean) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
 
@@ -28,8 +28,9 @@ printf 'pub mod Contract\npub mod Proof\n' > "$out/bridge/src/Lib.antt"
 cp rattle/specs/Lib.antt "$out/bridge/src/Contract.antt"
 cp Bridge.antt "$out/bridge/src/Proof.antt"
 ANTT_CACHE_DIR="$out/cache" antt check -j 6 "$out/bridge/src" 2>&1 | tee "$out/bridge.log"
-claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees,expire-agrees}
-        ml.TimeLeaves.{start_iff,expire_iff})
+claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees,expire-agrees,register-agrees,retire-agrees}
+        ml.TimeLeaves.{start_iff,expire_iff}
+        ml.CardanoStake.{register_iff,retire_iff,edit_price})
 show=()
 for name in "${claims[@]}"; do show+=(--show "$name"); done
 antt-core --kernel both -j 6 --allow-native-ext nat \
@@ -90,4 +91,20 @@ ANTT_CACHE_DIR="$out/expiry-cache" antt check -j 6 "$out/control/src" \
 test "$status" = 1
 # shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
 grep -F 'TypeMismatch: in `expire-agrees`' "$out/expiry-control.log" | grep -F 'Path Bool true false'
-echo 'Both coordinated changes failed at the expected bridge statements.'
+# A change to both removal code and contract must still fail against Lean.
+cp rattle/src/lib.rt "$control/src/lib.rt"
+cp rattle/specs/Lib.antt "$control/specs/Lib.antt"
+sed -i '/^pub fn retire(/,/^}/s/None => false/None => true/' "$control/src/lib.rt"
+sed -i 's/^retire None _ _ = false$/retire None _ _ = true/' "$control/specs/Lib.antt"
+grep -q '^retire None _ _ = true$' "$control/specs/Lib.antt"
+checks/prove.sh "$toolchain" "//${control##*/}:preflight" > "$out/retire-build.log" 2>&1 || {
+    tail -20 "$out/retire-build.log"; exit 1;
+}
+cp "$control/specs/Lib.antt" "$out/control/src/Contract.antt"
+status=0
+ANTT_CACHE_DIR="$out/retire-cache" antt check -j 6 "$out/control/src" \
+    > "$out/retire-control.log" 2>&1 || status=$?
+test "$status" = 1
+# shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
+grep -F 'TypeMismatch: in `retire-agrees`' "$out/retire-control.log"
+echo 'Three coordinated changes failed at the expected bridge statements.'

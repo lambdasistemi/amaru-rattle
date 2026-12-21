@@ -1,3 +1,4 @@
+import CardanoStake
 import TimeLinks
 import TimeLeaves
 import AmaruInterval
@@ -15,3 +16,6 @@ import AmaruInterval
 #print axioms expire_eval
 #print axioms start_valid
 #print axioms expire_valid
+#print axioms NodeSpec.Stake.register_iff
+#print axioms NodeSpec.Stake.retire_iff
+#print axioms NodeSpec.Stake.edit_price

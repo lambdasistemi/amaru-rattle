@@ -1,17 +1,18 @@
 -- Common values in the Rattle contract and the actual Lean export.
 from Prim.Native.Nat use ℕ, zero, suc
-from native.Bool use leb
+from native.Bool use leb, eqb
 from std.Bool use Bool, false, true, cond, ◌&&◌
 from std.Option use Option, some, none
 from std.Path use ap, refl, sym, ◌≡◌, ◌∙◌
-from ledger.Contract use classify, lower, upper, matches, starts, expires
+from ledger.Contract use classify, lower, upper, matches, starts, expires, register, retire
 from ml.TimeLeaves use TimeLeaves-start, expire
+from ml.CardanoStake use Account, Account-mk, NodeSpec-Stake-edit as edit, Action-register, Action-retire
 from ml.Base.Prop use Ω
-from ml.Base.Nat use Nat-ble
-from ml.Base.Explicit use Eqᵖ
+from ml.Base.Nat use Nat-ble, Nat-beq
+from ml.Base.Explicit use Eqᵖ, Andᵖ
 from ml.Init.Prelude use
     Option as LOption, Option-none-con, Option-some-con, Bool-beq, Bool-Reflects,
-    Nat-dec_le, inst_le_nat, inst_decidable_eq_bool, ite
+    Nat-dec_eq, inst_decidable_and, Nat-dec_le, inst_le_nat, inst_decidable_eq_bool, ite
 from ml.Init.Data.Option.Basic use Option-all
 from ml.CardanoInterval use valid_at, InInterval, interval_iff
 from std.Logic use ◌↔◌
@@ -106,3 +107,68 @@ pub expire-agrees : (hi : Option ℕ) (n : ℕ) →
     expires hi n ≡ expire (encode hi) n
 expire-agrees none n = refl
 expire-agrees (some h) n = le-agrees h n
+
+-- Match the full projected account edit. Outer none is a rejection.
+abbrev Edit : Type 0
+Edit = LOption {0} (LOption {0} Account)
+
+abbrev fresh : ℕ → Edit
+fresh p = Option-some-con (Option-some-con (Account-mk p 0 Option-none-con))
+
+abbrev create : Option ℕ → Edit
+create none = Option-none-con
+create (some p) = fresh p
+
+abbrev present : Option Account → Bool
+present none = false
+present (some _) = true
+
+eq-agrees : (a b : ℕ) → eqb a b ≡ Nat-beq a b
+eq-agrees zero zero = refl
+eq-agrees zero (suc b) = grind_qf
+eq-agrees (suc a) zero = grind_qf
+eq-agrees (suc a) (suc b) = grind_qf (eq-agrees a b)
+
+choose-edit : (p : Ω) (b : Bool) (r : Bool-Reflects b p) (x : Edit) →
+    cond b x Option-none-con ≡
+      ite {0} {α = Edit} p ⦃h = record { decide = b; reflects_decide = r }⦄ x Option-none-con
+choose-edit p false r x = refl
+choose-edit p true r x = refl
+
+create-choice : (b : Bool) (p : ℕ) →
+    create (cond b (some p) none) ≡ cond b (fresh p) Option-none-con
+create-choice true p = refl
+create-choice false p = refl
+
+pub register-agrees : (a : Option Account) (p d : ℕ) →
+    create (register (present a) p d) ≡ edit p (encode a) (Action-register d)
+register-agrees (some a) p d = refl
+register-agrees none p d =
+    create-choice (eqb d p) p ∙
+    ap (λ b. cond b (fresh p) Option-none-con) (eq-agrees d p) ∙
+    choose-edit (Eqᵖ {0} ℕ d p) (Nat-beq d p) (Nat-dec_eq d p).reflects_decide (fresh p)
+
+abbrev remove : Bool → Edit
+remove b = cond b (Option-some-con Option-none-con) Option-none-con
+
+abbrev recorded : Option Account → Option ℕ
+recorded none = none
+recorded (some a) = some a.deposit
+
+abbrev balance : Option Account → ℕ
+balance none = 0
+balance (some a) = a.rewards
+
+pub retire-agrees : (a : Option Account) (p d : ℕ) →
+    remove (retire (recorded a) (balance a) d) ≡ edit p (encode a) (Action-retire d)
+retire-agrees none p d = refl
+retire-agrees (some a) p d =
+    let r = a.rewards in
+    let x = a.deposit in
+    let u : Ω = Eqᵖ {0} ℕ r 0 in
+    let v : Ω = Eqᵖ {0} ℕ d x in
+    let test = inst_decidable_and {p = u} {q = v} ⦃dp = Nat-dec_eq r 0⦄ ⦃dq = Nat-dec_eq d x⦄ in
+    ap (λ b. remove (b && eqb d x)) (eq-agrees r 0) ∙
+    ap (λ b. remove (Nat-beq r 0 && b)) (eq-agrees d x) ∙
+    ap remove (and-agrees (Nat-beq r 0) (Nat-beq d x)) ∙
+    choose-edit (Andᵖ u v) test.decide test.reflects_decide (Option-some-con Option-none-con)

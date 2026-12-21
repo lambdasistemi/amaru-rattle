@@ -39,8 +39,10 @@ enum Outcome {
     Interval(Slot, Option<Slot>, Option<Slot>),
 }
 
+mod accounts;
 fn main() {
     observe_time();
+    accounts::observe();
     let slots = [0, 1, 2, 42, 43, u64::MAX - 1, u64::MAX];
     let bounds = [None]
         .into_iter()
