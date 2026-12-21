@@ -1,10 +1,22 @@
 name = "amaruPreflight"
-defaultTargets = ["AmaruInterval"]
+defaultTargets = ["AmaruInterval", "TimeLeaves", "TimeLinks"]
 
 [[lean_lib]]
-name = "Payment"
-srcDir = "lean"
+name = "CardanoInterval"
+srcDir = "model"
 
 [[lean_lib]]
 name = "AmaruInterval"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "TimeLeaves"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "CardanoTimelock"
+srcDir = "model"
+
+[[lean_lib]]
+name = "TimeLinks"
 srcDir = "lean"

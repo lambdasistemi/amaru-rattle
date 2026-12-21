@@ -1,4 +1,4 @@
-import Payment
+import CardanoInterval
 
 /- Port of ValidityInterval::includes and phase_one::validity_interval::execute
    in pragma-org/amaru at the revision in pins/amaru.json.

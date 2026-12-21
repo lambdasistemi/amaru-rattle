@@ -24,9 +24,10 @@ with your own suffix. Read the statement and axiom dependencies in each
 1. Locate the Rust rule at the revision in [pins/amaru.json](pins/amaru.json).
    Describe the inputs, assumptions and expected result, including which
    error wins when several guards fail. Give a boundary example.
-2. Keep the model limited to the rule being proved. [Payment.lean](lean/Payment.lean)
+2. Keep the model limited to the rule being proved. [CardanoInterval.lean](https://github.com/lambdasistemi/cardano-lean/blob/1dbd9ee1a374760c5750dcb753838a4d508378ad/lean/CardanoInterval.lean)
    defines interval membership. [AmaruInterval.lean](lean/AmaruInterval.lean)
-   models the decoded guards and their order. Preserve existing statements
+   models the decoded guards and their order. [TimeLinks.lean](lean/TimeLinks.lean)
+   relates the translated predicates to the shared native-script model. Preserve existing statements
    and report disagreements with the pinned source before changing semantics.
 3. For a new translation, keep the functions in [lib.rt](rattle/src/lib.rt)
    total. Check their postconditions against [the contract](rattle/specs/Lib.antt)
@@ -48,10 +49,19 @@ theorem upper_exclusive (s : Nat) (lo : Option Nat) :
   Use a proof without `sorry`, `admit` or new axioms.
 - Append `#print axioms NodeSpec.AmaruInterval.upper_exclusive` to
   [lean/Axioms.lean](lean/Axioms.lean). Inspect the reported dependencies.
-- In [checks/check.sh](checks/check.sh), add the name to the export loop.
-  This example uses `propext`, so the expected matching count goes from five
-  to six. For an axiom-free proof check its exact output separately.
-  For another namespace check its actual qualified name and export file.
+- Add the qualified axiom report to [checks/axioms.txt](checks/axioms.txt)
+  after reviewing it. This example depends on `propext`. Add the theorem
+  name to the relevant export loop in [checks/check.sh](checks/check.sh).
+
+## Work on the shared model
+
+Change general rules in [cardano-lean](https://github.com/lambdasistemi/cardano-lean).
+Test a local checkout with `nix run --override-input model path:/absolute/path/to/cardano-lean .`.
+Once reviewed upstream, run `nix flake update model`, verify the exact
+revision in `flake.lock` and refresh the source links. [checks/model.sh](checks/model.sh)
+assembles a fresh Lake project with the pinned modules. Keep Amaru-specific
+behavior here. Only the scalar time rules cross the AnTT boundary. The
+recursive evaluator and its links are checked separately in Lean.
 
 ## Review a changed export
 
@@ -61,15 +71,16 @@ set to absolute paths, inspect the generated differences from the root.
 A difference gives `diff` exit status 1.
 
 ```sh
-diff -u "$before/export/tree/src/Payment.antt" "$after/export/tree/src/Payment.antt"
+diff -u "$before/export/tree/src/CardanoInterval.antt" "$after/export/tree/src/CardanoInterval.antt"
+diff -u "$before/export/tree/src/TimeLeaves.antt" "$after/export/tree/src/TimeLeaves.antt"
 diff -u "$before/export/tree/src/AmaruInterval.antt" "$after/export/tree/src/AmaruInterval.antt"
 ```
 
 For the example, expect the new theorem and its imports in `AmaruInterval.antt`
-and no change in `Payment.antt`. Only after accounting for every change, run
+and no change in `CardanoInterval.antt`. Only after accounting for every change, run
 
 ```sh
-(cd "$after/export/tree/src" && sha256sum AmaruInterval.antt Payment.antt) \
+(cd "$after/export/tree/src" && sha256sum AmaruInterval.antt CardanoInterval.antt TimeLeaves.antt) \
   > "$after/reviewed.sha256" && cp "$after/reviewed.sha256" pins/translation.sha256
 nix run .
 ```
@@ -82,12 +93,12 @@ Amaru revision change, follow the [source update procedure](README.md#keep-the-t
 A Lean lemma alone establishes a property of the model. To claim agreement
 with Rattle, prove the statement in [Bridge.antt](Bridge.antt) using the
 regenerated Lean definitions and the actual Rattle contract. Add the name
-to both `--show` and the extraction loop in [checks/universal.sh](checks/universal.sh),
+to the `claims` list in [checks/universal.sh](checks/universal.sh),
 the artifact copy in [CI](.github/workflows/ci.yml) and the README table.
 
 For changed behavior, extend `checks/observe.rs`, `checks/observe.rt` and
 `lean/Observe.lean` together. Review sample counts. Run `nix run .` and check
-both controls. An inclusive upper bound must fail Rattle. A coordinated size
+all four controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
 error change must pass Rattle and fail the bridge.
 
 Open a PR against [lambdasistemi/amaru-rattle main](https://github.com/lambdasistemi/amaru-rattle/pulls)

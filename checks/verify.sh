@@ -23,5 +23,12 @@ checks/universal.sh "$AMARU_SOURCES" "$out" "$RATTLE_ROOT"
 checks/controls.sh "$RATTLE_ROOT" > "$out/interval-control.log" || {
     cat "$out/interval-control.log"; exit 1;
 }
-echo "Rattle rejected the changed interval boundary."
-echo "Verified transaction preflight. Evidence in $out"
+sha256sum --quiet -c "$out/sources.sha256"
+cat > "$out/controls.txt" <<'EOF'
+Rattle rejected inclusive slot membership at the upper bound.
+Rattle rejected strict comparison at the start lock.
+The size-code mutation passed Rattle and failed preflight-agrees.
+The missing-upper-bound mutation passed Rattle and failed expire-agrees.
+EOF
+cat "$out/controls.txt"
+echo "Verified preflight and native-script time checks. Evidence in $out"

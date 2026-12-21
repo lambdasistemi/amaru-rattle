@@ -1,6 +1,17 @@
 #![dialect(Rust)]
 
 fn main() {
+    let locks: [u64; 6] = [0, 1, 2, 42, 18446744073709551614, 18446744073709551615];
+    let endpoints: [Option<u64>; 7] = [None, Some(0), Some(1), Some(2), Some(42),
+                                       Some(18446744073709551614), Some(18446744073709551615)];
+    for n in locks {
+        for lo in endpoints {
+            for hi in endpoints {
+                println!("start {} {:?} {:?} {}", n, lo, hi, preflight::starts(lo, n));
+                println!("expire {} {:?} {:?} {}", n, lo, hi, preflight::expires(hi, n));
+            }
+        }
+    }
     let slots: [u64; 7] = [0, 1, 2, 42, 43, 18446744073709551614, 18446744073709551615];
     let bounds: [Option<u64>; 8] = [None, Some(0), Some(1), Some(2), Some(42), Some(43),
                                     Some(18446744073709551614), Some(18446744073709551615)];

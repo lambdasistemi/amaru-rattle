@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "model": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797865244,
+        "narHash": "sha256-lk8G6sCtet2bKRsLGKeA+wkUzWVz0NXdaNe7rYqgD40=",
+        "ref": "refs/heads/main",
+        "rev": "1dbd9ee1a374760c5750dcb753838a4d508378ad",
+        "revCount": 2,
+        "type": "git",
+        "url": "https://github.com/lambdasistemi/cardano-lean.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://github.com/lambdasistemi/cardano-lean.git"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1797460341,
@@ -38,6 +54,7 @@
     },
     "root": {
       "inputs": {
+        "model": "model",
         "rattle": "rattle"
       }
     },

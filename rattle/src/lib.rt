@@ -31,3 +31,24 @@ pub fn preflight(expected: bool, provided: Option<bool>, bytes: u64, maximum: u3
     }
     0
 }
+
+// Native-script locks compare a transaction endpoint to a lock, independent of the current slot.
+#[total]
+pub fn starts(lower: Option<u64>, lock: u64) -> bool
+    ensures { result ≡ specs.starts lower lock }
+{
+    match lower {
+        None => false,
+        Some(l) => lock <= l,
+    }
+}
+
+#[total]
+pub fn expires(upper: Option<u64>, lock: u64) -> bool
+    ensures { result ≡ specs.expires upper lock }
+{
+    match upper {
+        None => false,
+        Some(h) => h <= lock,
+    }
+}

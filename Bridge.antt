@@ -4,7 +4,8 @@ from native.Bool use leb
 from std.Bool use Bool, false, true, cond, ◌&&◌
 from std.Option use Option, some, none
 from std.Path use ap, refl, sym, ◌≡◌, ◌∙◌
-from ledger.Contract use classify, lower, upper, matches
+from ledger.Contract use classify, lower, upper, matches, starts, expires
+from ml.TimeLeaves use TimeLeaves-start, expire
 from ml.Base.Prop use Ω
 from ml.Base.Nat use Nat-ble
 from ml.Base.Explicit use Eqᵖ
@@ -12,7 +13,7 @@ from ml.Init.Prelude use
     Option as LOption, Option-none-con, Option-some-con, Bool-beq, Bool-Reflects,
     Nat-dec_le, inst_le_nat, inst_decidable_eq_bool, ite
 from ml.Init.Data.Option.Basic use Option-all
-from ml.Payment use valid_at, InInterval, interval_iff
+from ml.CardanoInterval use valid_at, InInterval, interval_iff
 from std.Logic use ◌↔◌
 from ml.AmaruInterval use preflight, NodeSpec-AmaruInterval-code as code, first_error
 
@@ -95,3 +96,13 @@ preflight-agrees e p n m s l h =
 pub includes-iff : (s : ℕ) (l h : Option ℕ) →
     ((lower l s && upper h s) ≡ true) ↔ InInterval s (encode l) (encode h)
 includes-iff s l h = rw (interval-agrees s l h) (interval_iff s (encode l) (encode h))
+
+pub start-agrees : (lo : Option ℕ) (n : ℕ) →
+    starts lo n ≡ TimeLeaves-start (encode lo) n
+start-agrees none n = refl
+start-agrees (some l) n = le-agrees n l
+
+pub expire-agrees : (hi : Option ℕ) (n : ℕ) →
+    expires hi n ≡ expire (encode hi) n
+expire-agrees none n = refl
+expire-agrees (some h) n = le-agrees h n

@@ -40,6 +40,7 @@ enum Outcome {
 }
 
 fn main() {
+    observe_time();
     let slots = [0, 1, 2, 42, 43, u64::MAX - 1, u64::MAX];
     let bounds = [None]
         .into_iter()
@@ -110,6 +111,49 @@ fn main() {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+// ValidityInterval already uses u64 slots here. Expose the same conversion
+// the two match arms call on an Amaru Slot.
+trait AsSlot {
+    fn as_u64(&self) -> u64;
+}
+impl AsSlot for Slot {
+    fn as_u64(&self) -> u64 {
+        *self
+    }
+}
+enum Leaf {
+    InvalidBefore(u64),
+    InvalidAfter(u64),
+}
+impl Leaf {
+    fn eval(&self, validity_interval: ValidityInterval) -> bool {
+        include!("leaves.rs")
+    }
+}
+
+fn observe_time() {
+    let locks = [0, 1, 2, 42, u64::MAX - 1, u64::MAX];
+    let bounds = || std::iter::once(None).chain(locks.map(Some));
+    let tag = |v: Option<u64>| v.map_or("-".to_owned(), |x| x.to_string());
+    for lock in locks {
+        for lo in bounds() {
+            for hi in bounds() {
+                let interval = ValidityInterval::new(lo, hi);
+                let start = Leaf::InvalidBefore(lock).eval(interval);
+                let expire = Leaf::InvalidAfter(lock).eval(interval);
+                assert_eq!(start, pure::starts(lo, lock), "start {lock} {lo:?} {hi:?}");
+                assert_eq!(
+                    expire,
+                    pure::expires(hi, lock),
+                    "expire {lock} {lo:?} {hi:?}"
+                );
+                println!("start {lock} {} {} {start}", tag(lo), tag(hi));
+                println!("expire {lock} {} {} {expire}", tag(lo), tag(hi));
             }
         }
     }

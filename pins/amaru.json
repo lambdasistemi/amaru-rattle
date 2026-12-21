@@ -12,6 +12,10 @@
     "phase.rs": {
       "path": "amaru-ledger/src/rules/transaction/phase_one/mod.rs",
       "hash": "sha256-NtjXR1UkdAkVKk0vMfoCd74lOdWNczAaRou+SNrERZg="
+    },
+    "native.rs": {
+      "path": "amaru-kernel/src/cardano/native_script.rs",
+      "hash": "sha256-PTV7uDObWB4FCqztbFfZI/50K+F6nHhOzvMZRiKfh7k="
     }
   }
 }

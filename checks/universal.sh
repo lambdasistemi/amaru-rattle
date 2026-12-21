@@ -12,9 +12,10 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
-echo '900d5a3dd6c25e8cdf1b93d681d17a6d63d0bd14ebafc530e897cbffd23cccc3  rattle/src/lib.rt' | sha256sum -c -
+echo 'd3d3246bc94cdef921ed6479d30a6db08c13653f1118348cf38c6a7b3a88bd16  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt} \
-    Bridge.antt lean/AmaruInterval.lean lean/Payment.lean > "$out/sources.sha256"
+    Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
+(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock}.lean) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
 
@@ -27,16 +28,20 @@ printf 'pub mod Contract\npub mod Proof\n' > "$out/bridge/src/Lib.antt"
 cp rattle/specs/Lib.antt "$out/bridge/src/Contract.antt"
 cp Bridge.antt "$out/bridge/src/Proof.antt"
 ANTT_CACHE_DIR="$out/cache" antt check -j 6 "$out/bridge/src" 2>&1 | tee "$out/bridge.log"
+claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees,expire-agrees}
+        ml.TimeLeaves.{start_iff,expire_iff})
+show=()
+for name in "${claims[@]}"; do show+=(--show "$name"); done
 antt-core --kernel both -j 6 --allow-native-ext nat \
     --allow-axioms Prim.Axiom.ac,Prim.Axiom.lem,ml.Base.Choice.eps \
-    --show ledger.Proof.preflight-agrees --show ledger.Proof.interval-agrees \
-    --show ledger.Proof.includes-iff "$out/cache" > "$out/kernels.log" 2>&1 || {
+    "${show[@]}" "$out/cache" > "$out/kernels.log" 2>&1 || {
     tail -20 "$out/kernels.log"; exit 1;
 }
 # The export as a whole contains choice. Check dependencies per theorem.
 for kernel in new proved; do grep -Fxq "kernel: $kernel" "$out/kernels.log"; done
-for theorem in preflight-agrees interval-agrees includes-iff; do
-    awk -v name="\"ledger.Proof.$theorem\"" '
+for claim in "${claims[@]}"; do
+    theorem=${claim##*.}
+    awk -v name="\"$claim\"" '
         $1 == name && $2 == ":" { print; getline; print; found++ }
         END { if (found != 1) exit 1 }
     ' "$out/kernels.log" > "$out/$theorem.txt"
@@ -68,4 +73,21 @@ ANTT_CACHE_DIR="$out/control-cache" antt check -j 6 "$out/control/src" \
 test "$status" = 1
 # shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
 grep -F 'TypeMismatch: in `preflight-agrees`' "$out/control.log" | grep -F '`4` (expected) and the other has `2` (found)'
-echo 'Verified both universal contracts and rejected the coordinated change.'
+# Now change the missing endpoint case in both the code and the contract.
+cp rattle/src/lib.rt "$control/src/lib.rt"
+cp rattle/specs/Lib.antt "$control/specs/Lib.antt"
+sed -i '/^pub fn expires(/,/^}/s/None => false/None => true/' "$control/src/lib.rt"
+sed -i 's/^expires None _ = false$/expires None _ = true/' "$control/specs/Lib.antt"
+grep -q 'None => true' "$control/src/lib.rt"
+grep -q '^expires None _ = true$' "$control/specs/Lib.antt"
+checks/prove.sh "$toolchain" "//${control##*/}:preflight" > "$out/expiry-build.log" 2>&1 || {
+    tail -20 "$out/expiry-build.log"; exit 1;
+}
+cp "$control/specs/Lib.antt" "$out/control/src/Contract.antt"
+status=0
+ANTT_CACHE_DIR="$out/expiry-cache" antt check -j 6 "$out/control/src" \
+    > "$out/expiry-control.log" 2>&1 || status=$?
+test "$status" = 1
+# shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
+grep -F 'TypeMismatch: in `expire-agrees`' "$out/expiry-control.log" | grep -F 'Path Bool true false'
+echo 'Both coordinated changes failed at the expected bridge statements.'

@@ -1,6 +1,17 @@
+import TimeLinks
+import TimeLeaves
 import AmaruInterval
 #print axioms NodeSpec.AmaruInterval.includes_eq
 #print axioms NodeSpec.AmaruInterval.accepts_iff
 #print axioms NodeSpec.AmaruInterval.refusal_iff
 #print axioms NodeSpec.AmaruInterval.preflight_iff
 #print axioms NodeSpec.AmaruInterval.first_error
+#print axioms TimeLeaves.start_iff
+#print axioms TimeLeaves.expire_iff
+#print axioms NodeSpec.Payment.interval_iff
+#print axioms NodeSpec.Timelock.start_iff
+#print axioms NodeSpec.Timelock.expire_iff
+#print axioms start_eval
+#print axioms expire_eval
+#print axioms start_valid
+#print axioms expire_valid

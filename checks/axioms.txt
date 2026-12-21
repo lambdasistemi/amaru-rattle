@@ -1,0 +1,14 @@
+'NodeSpec.AmaruInterval.includes_eq' depends on axioms: [propext]
+'NodeSpec.AmaruInterval.accepts_iff' depends on axioms: [propext]
+'NodeSpec.AmaruInterval.refusal_iff' depends on axioms: [propext]
+'NodeSpec.AmaruInterval.preflight_iff' depends on axioms: [propext]
+'NodeSpec.AmaruInterval.first_error' depends on axioms: [propext, Quot.sound]
+'TimeLeaves.start_iff' depends on axioms: [propext, Quot.sound]
+'TimeLeaves.expire_iff' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Payment.interval_iff' depends on axioms: [propext]
+'NodeSpec.Timelock.start_iff' does not depend on any axioms
+'NodeSpec.Timelock.expire_iff' does not depend on any axioms
+'start_eval' depends on axioms: [propext, Quot.sound]
+'expire_eval' depends on axioms: [propext, Quot.sound]
+'start_valid' depends on axioms: [propext, Quot.sound]
+'expire_valid' depends on axioms: [propext, Quot.sound]

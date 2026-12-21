@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify the contracts, compare the pinned Rust functions and run both controls
+      - name: Verify the contracts, compare the pinned Rust functions and run all four controls
         run: |
           set -euo pipefail
           nix run --no-update-lock-file .
@@ -42,12 +42,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir evidence
-          cp .work/proofs.*/{preflight-agrees,interval-agrees,includes-iff}.txt evidence/
+          cp .work/proofs.*/{preflight-agrees,interval-agrees,includes-iff,start-agrees,expire-agrees}.txt evidence/
+          cp .work/proofs.*/{start_iff,expire_iff,observations,controls}.txt evidence/
+          cp .work/proofs.*/model.sha256 checks/axioms.txt flake.lock evidence/
+          git rev-parse HEAD > evidence/commit.txt
           cp .work/proofs.*/sources.sha256 pins/* evidence/
           {
-            echo '## Amaru transaction preflight'
-            echo 'Network, transaction size and validity interval passed. Both AnTT kernels checked the bridge.'
-            echo 'The comparison covers 18,816 samples of extracted Rust predicates. Neither the full Rust node nor the linked executable is proved.'
+            echo '## Preflight and native-script time checks'
+            echo 'Both AnTT kernels checked the five bridge statements and the start and expiry predicates.'
+            echo 'Rust was sampled on 18,816 preflight cases and 588 time decisions. Whole-node equivalence remains open.'
             for file in evidence/*.txt; do
               echo '~~~'
               cat "$file"

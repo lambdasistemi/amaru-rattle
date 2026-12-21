@@ -1,8 +1,12 @@
 {
-  description = "Check the Amaru preflight translation on x86_64 Linux";
+  description = "Check Amaru ledger translations on x86_64 Linux";
   inputs.rattle.url = "git+https://github.com/lambdasistemi/rattle.git?rev=ac9cfa22e260080e169abc859879f494ab0161c2";
+  inputs.model = {
+    url = "git+https://github.com/lambdasistemi/cardano-lean.git";
+    flake = false;
+  };
 
-  outputs = { rattle, ... }:
+  outputs = { rattle, model, ... }:
     let
       system = "x86_64-linux";
       pkgs = import rattle.inputs.nixpkgs {
@@ -35,6 +39,7 @@
         ]);
         text = ''
           export AMARU_SOURCES=${amaru}
+          export CARDANO_LEAN=${model}
           export RATTLE_ROOT=${toolchain}
           exec bash checks/verify.sh "$@"
         '';
