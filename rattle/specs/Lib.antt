@@ -103,3 +103,10 @@ allowed needed referenced = needed && not referenced
 
 abbrev pub witness_error : List Bool → List Bool → List Bool → ℕ
 witness_error v a w = cond (every v) (cond (every a) (cond (every w) 0 3) 2) 1
+
+abbrev pub output_minimum : ℕ → ℕ → ℕ
+output_minimum bytes price = (160 + bytes) * price
+
+abbrev pub output_code : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
+output_code bytes price coin size limit =
+    cond (leb (output_minimum bytes price) coin) (cond (leb size limit) 0 2) 1

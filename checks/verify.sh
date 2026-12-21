@@ -46,6 +46,9 @@ Reversing key membership passed Rattle and failed signature-agrees.
 Rattle rejected providing an extra witness for a referenced script.
 Rattle rejected treating an irrelevant failing script as required.
 Giving missing scripts priority over invalid native scripts passed Rattle and failed witness-agrees.
+Rattle rejected charging for 161 overhead bytes.
+Rattle rejected refusing the exact value size limit.
+Prioritizing size over insufficient coin passed Rattle and failed output-code-agrees.
 EOF
 cat "$out/controls.txt"
-echo "Verified preflight, native scripts, witnesses, stake edits, collateral and fees. Evidence in $out"
+echo "Verified preflight, native scripts, witnesses, outputs, stake edits, collateral and fees. Evidence in $out"

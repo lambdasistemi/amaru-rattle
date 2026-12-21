@@ -1,3 +1,5 @@
+import PreflightLinks
+import OutputChecks
 import WitnessLinks
 import NativeLinks
 import AmaruFees
@@ -48,3 +50,12 @@ import AmaruInterval
 #print axioms WitnessLinks.inspect_iff
 #print axioms WitnessLinks.inspect_valid
 #print axioms WitnessLinks.direct_iff
+#print axioms NodeSpec.MinCoin.tight
+#print axioms NodeSpec.MinCoin.below
+#print axioms NodeSpec.Outputs.checkAll_iff
+#print axioms OutputChecks.output_iff
+#print axioms OutputChecks.insufficient_iff
+#print axioms OutputChecks.too_large_iff
+#print axioms OutputChecks.batch_iff
+#print axioms OutputChecks.all_outputs_iff
+#print axioms PreflightLinks.code_zero_iff

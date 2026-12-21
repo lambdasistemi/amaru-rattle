@@ -1,3 +1,9 @@
+from ml.CardanoPreflight use Preflight-check as conway_preflight
+from ml.PreflightLinks use network, code-zero_iff
+from ml.Init.Prelude use Option-map
+from ledger.Contract use output_minimum, output_code
+from ml.CardanoMinCoin use minimum as minimum_lean
+from ml.OutputChecks use OutputChecks-code as output_lean
 from ledger.Contract use native_ok, available, allowed, witness_error
 from ml.WitnessChecks use native_ok as native_lean, available as available_lean, allowed as allowed_lean, WitnessChecks-first as first_lean
 from std.List use List, [], ◌∷◌
@@ -6,7 +12,7 @@ from ml.Init.Prelude use List as LList, List-nil-con, List-cons-con, List-length
 from ledger.Contract use signed_by, successes, every, any_child, at_least
 from ml.NativeChildren use successes as count_lean, every as all_lean, NativeChildren-one as any_lean, signed_by as member_lean, at_least as threshold_lean
 from ledger.Contract use size_fee, pays_size_fee, fees
-from ml.CardanoFees use linear_minimum, linear_iff, check, Operations, Resolved
+from ml.CardanoFees use linear_minimum, linear_iff, NodeSpec-Fees-check as check, Operations, Resolved
 from ml.AmaruFees use validate
 from ml.Init.Prelude use DecidableEq
 from Prim.Native.Nat use ◌*◌, ◌+◌, ◌/◌, ◌-◌
@@ -405,3 +411,24 @@ witness-agrees v a w =
     ap (λ x. if-true (all_lean (children v)) x 1)
       (choose-all a (cond (every w) 0 3) 2 ∙
        ap (λ x. if-true (all_lean (children a)) x 2) (choose-all w 0 3))
+
+pub output-minimum-agrees : (b p : ℕ) → output_minimum b p ≡ minimum_lean b p
+output-minimum-agrees b p = ap (λ n. n * p) (add-agrees 160 b) ∙ mul-agrees (Nat-add 160 b) p
+
+choose-le : (a b x y : ℕ) → cond (leb a b) x y ≡ if-true (Nat-ble a b) x y
+choose-le a b x y = bool-choice (leb a b) x y ∙ ap (λ c. if-true c x y) (le-agrees a b)
+
+pub output-code-agrees : (b p c s l : ℕ) → output_code b p c s l ≡ output_lean b p c s l
+output-code-agrees b p c s l =
+    ap (λ n. cond (leb n c) (cond (leb s l) 0 2) 1) (output-minimum-agrees b p) ∙
+    choose-le (minimum_lean b p) c (cond (leb s l) 0 2) 1 ∙
+    ap (λ x. if-true (Nat-ble (minimum_lean b p) c) x 1) (choose-le s l 0 2)
+
+pub preflight-conway-iff : (e : Bool) (p : Option Bool) (n m s : ℕ) (l h : Option ℕ) →
+    (classify e p n m s l h ≡ 0) ↔
+    (conway_preflight s (encode l) (encode h) n m (network e)
+        (Option-map {0, 0} {α = Bool} {β = ℕ} network (encode p)) ≡ true)
+preflight-conway-iff e p n m s l h =
+    let eq = preflight-agrees e p n m s l h in
+    let result = code-zero_iff e (encode p) n m s (encode l) (encode h) in
+    (λ ok. result.0 (sym eq ∙ ok), λ ok. eq ∙ result.1 ok)

@@ -41,12 +41,14 @@ enum Outcome {
 
 mod accounts;
 mod witness;
+mod outputs;
 mod collateral;
 mod fees_adapter;
 fn main() {
     observe_time();
     observe_native();
     witness::observe();
+    outputs::observe();
     accounts::observe();
     collateral::observe();
     fees_adapter::observe_fees();

@@ -7,7 +7,7 @@ rattle_src=$(realpath "${3:?pass the Rattle toolchain}")
 cd "$here/.."
 tmp=$(mktemp -d)
 trap 'rm -r "$tmp"' EXIT
-cp "$1"/{kernel,ledger,phase,native,certificates,validation,diff_bind,resettable,fees,price,scripts,native_scripts}.rs "$tmp/"
+cp "$1"/{kernel,ledger,phase,native,certificates,validation,diff_bind,resettable,fees,price,scripts,native_scripts,inherent_value}.rs "$tmp/"
 sed -n '/^pub fn execute(/,/^}/p' "$tmp/ledger.rs" > "$tmp/interval.rs"
 sed -n '/^fn fail_on_tx_size_too_large(/,/^}/p; /^fn fail_on_network_mismatch(/,/^}/p' "$tmp/phase.rs" > "$tmp/guards.rs"
 # Confirm both valid and invalid transactions have the same ordering.
@@ -38,7 +38,8 @@ grep -E '^    (super::native_scripts::execute|let required_scripts = fail_on_scr
     let required_scripts = fail_on_script_symmetric_differences(
 RUST
 )
-cp checks/{observe,accounts,collateral,fees_adapter,witness}.rs "$tmp/"
+sed -n '/^const UTXO_ENTRY_OVERHEAD:/p; /^pub fn execute(/,/^}/p' "$tmp/inherent_value.rs" > "$tmp/output_body.rs"
+cp checks/{observe,accounts,collateral,fees_adapter,witness,outputs}.rs "$tmp/"
 rustc --edition 2024 -A dead_code -A private_interfaces "$tmp/observe.rs" -o "$tmp/observe"
 "$tmp/observe" > "$tmp/rust"
 checks/model.sh "$tmp/project"
@@ -50,7 +51,7 @@ cmp "$tmp/rust" "$tmp/lean"
 "$tmp/sample" | sed -E 's/Some\(([^)]*)\)/\1/g; s/None/-/g' > "$tmp/rattle"
 cmp "$tmp/rattle" "$tmp/lean"
 python3 checks/counts.py "$tmp/lean" | tee "$(dirname "$results")/observations.txt"
-lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks
+lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks
 manifest="$PWD/pins/translation.sha256"
 (cd "$results/tree/src" && sha256sum --check "$manifest")
 for theorem in includes_eq accepts_iff refusal_iff preflight_iff first_error; do
@@ -79,3 +80,7 @@ done
 for theorem in first_iff invalid_iff missing_iff extra_iff; do
   grep -Fq "\"lean\":\"WitnessChecks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/WitnessChecks.jsonl"
 done
+for theorem in output_iff insufficient_iff too_large_iff batch_iff all_outputs_iff; do
+  grep -Fq "\"lean\":\"OutputChecks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/OutputChecks.jsonl"
+done
+grep -Fq '"lean":"PreflightLinks.code_zero_iff","kind":"thm"' "$results/out/draft/PreflightLinks.jsonl"

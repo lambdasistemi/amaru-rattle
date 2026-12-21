@@ -1,3 +1,5 @@
+import PreflightLinks
+import OutputChecks
 import WitnessLinks
 import NativeLinks
 import AmaruFees
@@ -123,6 +125,23 @@ private def observeWitnesses : IO Unit := do
               throw (IO.userError "script selection differs")
             IO.println s!"witness {n} {r} {w} {p} {phase} {bad} {cover} {result}"
 
+private def observeOutputs : IO Unit := do
+  let max32 := 4294967295
+  let max64 := 18446744073709551615
+  for bytes in [0, 1, 23, 24, 160, 161, 5000, max32] do
+    for price in [0, 1, 4310, max32, max64 / 160, max64] do
+      let min := NodeSpec.MinCoin.minimum bytes price
+      if min ≤ max64 then
+        for coin in [0, min - 1, min, max64], i in [:4] do
+          for size in [0, 1, 23, 24, 4999, 5000, 5001, max32] do
+            for limit in [0, 23, 5000, max32] do
+              let code := OutputChecks.code bytes price coin size limit
+              let o : NodeSpec.Outputs.Output := ⟨bytes, size, coin⟩
+              let ok := NodeSpec.Outputs.check price limit o
+              unless (code == 0) == ok && OutputChecks.batch price limit [] (some o) == ok do
+                throw (IO.userError "output decision differs")
+              IO.println s!"output {bytes} {price} {i} {coin} {size} {limit} {min} {code}"
+
 def main : IO Unit := do
   let locks : List Nat := [0, 1, 2, 42, 18446744073709551614, 18446744073709551615]
   let endpoints := none :: locks.map some
@@ -134,6 +153,7 @@ def main : IO Unit := do
         IO.println s!"expire {n} {tag lo} {tag hi} {TimeLeaves.expire hi n}"
   observeNative
   observeWitnesses
+  observeOutputs
   observeStake locks
   observeCollateral
   observeFees
@@ -151,4 +171,7 @@ def main : IO Unit := do
                 | .size => "size"
                 | .interval => "interval"
                 | .accepted => "accepted"
+              let ok := NodeSpec.Preflight.check slot lo hi bytes maximum
+                (PreflightLinks.network expected) (provided.map PreflightLinks.network)
+              unless ok == (result == "accepted") do throw (IO.userError "preflight decision differs")
               IO.println s!"{expected} {(provided.map toString).getD "-"} {bytes} {maximum} {slot} {tag lo} {tag hi} {result}"

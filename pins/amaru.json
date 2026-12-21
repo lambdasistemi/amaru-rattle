@@ -48,6 +48,10 @@
     "native_scripts.rs": {
       "path": "amaru-ledger/src/rules/transaction/phase_one/native_scripts.rs",
       "hash": "sha256-NPSqpAVQh+I42q0I8BeVAKubf2NT8xgD6WyAml1B1xQ="
+    },
+    "inherent_value.rs": {
+      "path": "amaru-ledger/src/rules/transaction/phase_one/outputs/inherent_value.rs",
+      "hash": "sha256-jxfK289Z9XrqGSR8mfXONV5V76J88hpFax1+F8fTxrI="
     }
   }
 }

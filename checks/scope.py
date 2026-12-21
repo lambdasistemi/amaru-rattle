@@ -17,7 +17,10 @@ allowed = {
     "WitnessChecks.lean": ["nativeOK", "available", "allowed", "first",
                            "first_iff", "invalid_iff", "missing_iff", "extra_iff"],
     "WitnessLinks.lean": ["inspect", "inspect_iff", "inspect_valid", "direct_iff"],
-    "Observe.lean": ["observeStake", "observeCollateral", "observeFees", "observeNative", "observeWitnesses", "main"],
+    "OutputChecks.lean": ["code", "accept", "output_iff", "insufficient_iff", "too_large_iff",
+                          "batch", "batch_iff", "all_outputs_iff"],
+    "PreflightLinks.lean": ["network", "code_zero_iff"],
+    "Observe.lean": ["observeStake", "observeCollateral", "observeFees", "observeNative", "observeWitnesses", "observeOutputs", "main"],
     "Axioms.lean": [],
 }
 root = Path("lean")
@@ -28,4 +31,4 @@ for file, names in allowed.items():
     actual = re.findall(r"^\s*(?:private\s+)?(?:def|theorem|lemma|inductive|abbrev|structure|axiom|opaque)\s+(\w+)", text, re.M)
     if actual != names or re.search(r"\b(sorry|admit|axiom)\b", text):
         raise SystemExit(f"Review the declarations in {file}: {actual}")
-print("Lean inventory matches preflight, native scripts, witnesses, stake, collateral and fee checks.")
+print("Lean inventory matches preflight, native scripts, witnesses, outputs, stake, collateral and fee checks.")

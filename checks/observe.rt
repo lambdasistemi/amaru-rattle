@@ -62,6 +62,25 @@ fn main() {
             }
         }
     }
+    for bytes in [0u32, 1, 23, 24, 160, 161, 5000, 4294967295] {
+        for price in [0u64, 1, 4310, 4294967295, 18446744073709551615 / 160, 18446744073709551615] {
+            let amount = preflight::output_minimum(bytes, price);
+            if amount <= 18446744073709551615u128 {
+                let min = amount as u64;
+                let below = if min == 0 { 0u64 } else { min - 1 };
+                let coins = [0u64, below, min, 18446744073709551615];
+                for i in 0usize..4 {
+                    let paid = coins[i];
+                    for size in [0u32, 1, 23, 24, 4999, 5000, 5001, 4294967295] {
+                        for limit in [0u32, 23, 5000, 4294967295] {
+                            let code = preflight::output_code(bytes, price, paid, size, limit);
+                            println!("output {} {} {} {} {} {} {} {}", bytes, price, i, paid, size, limit, min, code);
+                        }
+                    }
+                }
+            }
+        }
+    }
     // 0 absent, 1 base, 2 removed, 3 new, 4 withdrawn, 5 rebound.
     for view in [0u8, 1, 2, 3, 4, 5] {
         let present = view != 0 && view != 2;

@@ -66,3 +66,11 @@ cp rattle/src/lib.rt "$tmp/src/lib.rt"
 sed -i 's/!needed || passed/needed || passed/' "$tmp/src/lib.rt"
 grep -Fq '    needed || passed' "$tmp/src/lib.rt"
 reject native_ok
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/160u128 + bytes/161u128 + bytes/' "$tmp/src/lib.rt"
+grep -Fq '161u128 + bytes' "$tmp/src/lib.rt"
+reject output_minimum
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i 's/size > limit/size >= limit/' "$tmp/src/lib.rt"
+grep -Fq 'size >= limit' "$tmp/src/lib.rt"
+reject output_code

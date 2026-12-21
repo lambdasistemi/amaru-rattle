@@ -33,11 +33,31 @@ fees = {(str(m), str(p), str(b), str(i), r, d)
 native = {(length, mask, n) for length in range(7) for mask in range(1 << length)
           for n in [-(1 << 63), -1, *range(8), (1 << 63) - 1]}
 witness = set(product(range(8), range(8), range(8), range(8), (0, 2)))
+u32 = (1 << 32) - 1
+output_keys = {(b, p, i, s, l)
+               for b, p, i, s, l in product((0, 1, 23, 24, 160, 161, 5000, u32),
+                   (0, 1, 4310, u32, maximum // 160, maximum), range(4),
+                   (0, 1, 23, 24, 4999, 5000, 5001, u32), (0, 23, 5000, u32))
+               if (160 + b) * p <= maximum}
+outputs = Counter()
 errors = Counter()
 outcomes = Counter()
 prices, payments = Counter(), Counter()
 for line in Path(sys.argv[1]).read_text().splitlines():
     fields = line.split()
+    if fields[0] == "output":
+        b, p, i, coin, s, limit, required, code = map(int, fields[1:])
+        key = b, p, i, s, limit
+        if key not in output_keys:
+            raise SystemExit(f"Unexpected or repeated output row {line}")
+        output_keys.remove(key)
+        amount = (b + 160) * p
+        paid = (0, max(0, amount - 1), amount, maximum)[i]
+        result = 1 if paid < amount else 2 if s > limit else 0
+        if (coin, required, code) != (paid, amount, result):
+            raise SystemExit(f"Wrong output row {line}")
+        outputs[result, s > limit] += 1
+        continue
     if fields[0] == "witness":
         key = tuple(map(int, fields[1:6]))
         if key not in witness:
@@ -150,6 +170,9 @@ if preflight != dict(accepted=1792, network=6272, size=5376, interval=5376):
     raise SystemExit(f"Review preflight counts {preflight}")
 print("preflight", dict(sorted(preflight.items())))
 
+if output_keys:
+    raise SystemExit(f"Missing output example {min(output_keys)}")
+print("output", dict(sorted(outputs.items())))
 if witness:
     raise SystemExit(f"Missing witness example {min(witness)}")
 print("witness", dict(sorted(errors.items())))

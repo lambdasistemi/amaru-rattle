@@ -12,10 +12,10 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
-echo '2640c3e0a665b4180e540b42d80f58824491b28d6f0a3884292e6122ff9aff75  rattle/src/lib.rt' | sha256sum -c -
+echo '51f71b6000c93edb5647ef2c75c839375dde093483fdc08acf7ea60494079582  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt,proofs/Invariants.antt} \
     Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
-(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses}.lean) > "$out/model.sha256"
+(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight}.lean) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
 
@@ -32,11 +32,16 @@ claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees
         ledger.Proof.{minimum-agrees,covered-agrees,covered-iff,collateral-agrees}
         ml.CardanoCollateral.{minimum_iff,minimum_tight,charge_iff} ml.AmaruCollateral.assess_iff
         ledger.Proof.{size-fee-agrees,pays-size-fee-iff,fees-agree}
-        ml.CardanoFees.{check_iff,empty_iff,nonempty_iff,linear_iff} ml.AmaruFees.validate_iff
+        ml.CardanoFees.{NodeSpec-Fees-check_iff,empty_iff,nonempty_iff,linear_iff} ml.AmaruFees.validate_iff
         ledger.Proof.{successes-agree,signature-agrees,every-agrees,any-agrees,at-least-agrees}
         ml.NativeChildren.{successes-eq,every-eq,one-eq,threshold_eq}
         ledger.Proof.{native-ok-agrees,available-agrees,allowed-agrees,witness-agrees}
         ml.WitnessChecks.{first_iff,invalid_iff,missing_iff,extra_iff}
+        ledger.Proof.{output-minimum-agrees,output-code-agrees,preflight-conway-iff}
+        ml.PreflightLinks.code-zero_iff ml.CardanoPreflight.{Preflight-check_iff,Preflight-size_ok_iff,Preflight-network_ok_iff}
+        ml.CardanoMinCoin.{coin_iff,tight,below,zero_price,minimum-size_mono,minimum_price_mono,NodeSpec-MinCoin-check_iff}
+        ml.CardanoOutputs.{NodeSpec-Outputs-check_iff,check_all_iff}
+        ml.OutputChecks.{output_iff,insufficient_iff,too_large_iff,batch_iff,all-outputs_iff}
         ml.TimeLeaves.{start_iff,expire_iff}
         ml.CardanoStake.{register_iff,retire_iff,edit_price,delegate_iff,join_vote_iff})
 show=()
@@ -200,4 +205,21 @@ ANTT_CACHE_DIR="$out/order-cache" antt check -j 6 "$out/control/src" \
 test "$status" = 1
 # shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
 grep -F 'TypeMismatch: in `witness-agrees`' "$out/order-control.log"
-echo 'Eight coordinated changes failed at the expected bridge statements.'
+
+cp rattle/src/lib.rt "$control/src/lib.rt"
+cp rattle/specs/Lib.antt "$control/specs/Lib.antt"
+sed -i 's/if (coin as u128) < output_minimum(bytes, price) { 1 }/if size > limit { 2 }/;s/else if size > limit { 2 }/else if (coin as u128) < output_minimum(bytes, price) { 1 }/' "$control/src/lib.rt"
+sed -i 's/cond (leb (output_minimum bytes price) coin) (cond (leb size limit) 0 2) 1/cond (leb size limit) (cond (leb (output_minimum bytes price) coin) 0 1) 2/' "$control/specs/Lib.antt"
+grep -Fq 'else if (coin as u128)' "$control/src/lib.rt"
+grep -Fq 'cond (leb size limit) (cond' "$control/specs/Lib.antt"
+checks/prove.sh "$toolchain" "//${control##*/}:preflight" > "$out/value-build.log" 2>&1 || {
+    tail -20 "$out/value-build.log"; exit 1;
+}
+cp "$control/specs/Lib.antt" "$out/control/src/Contract.antt"
+status=0
+ANTT_CACHE_DIR="$out/value-cache" antt check -j 6 "$out/control/src" \
+    > "$out/value-control.log" 2>&1 || status=$?
+test "$status" = 1
+# shellcheck disable=SC2016 # Literal backticks in AnTT diagnostics.
+grep -F 'TypeMismatch: in `output-code-agrees`' "$out/value-control.log"
+echo 'Nine coordinated changes failed at the expected bridge statements.'
