@@ -44,7 +44,7 @@ jobs:
         with:
           path: source
           persist-credentials: false
-      - name: Verify the contracts, compare the pinned Rust functions and run all fifty-three controls
+      - name: Verify the contracts, compare the pinned Rust functions and run all fifty-four controls
         run: |
           set -euo pipefail
           nix run --no-update-lock-file .

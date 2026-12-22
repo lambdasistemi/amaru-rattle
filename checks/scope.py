@@ -36,6 +36,7 @@ allowed = {
     "PoolDeposits.lean": ["charge", "holding", "delta", "repeated", "selected", "charged", "after_step"],
     "ProposalDeposits.lean": ["increase", "candidate", "unchanged", "applied"],
     "BatchLinks.lean": ["poolStep", "contains", "one", "follow", "cell", "earliest", "final_cell", "receipt_sum", "sequence_charges", "batch_charges"],
+    "BookTotals.lean": ["fold", "selected", "covered"],
     "Observe.lean": ["observeStake", "observeCollateral", "observeFees", "observeNative", "observeWitnesses", "observeOutputs", "observeResources", "keys", "observeFunding", "observeDomain", "observeLedger", "observeLookup", "main"],
     "Axioms.lean": [],
 }

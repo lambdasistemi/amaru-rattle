@@ -4,9 +4,9 @@
 
 This project translates selected [Amaru](https://github.com/pragma-org/amaru)
 rules into Rattle and proves that their contracts agree with a Lean model.
-The [shared Cardano model](https://github.com/lambdasistemi/cardano-lean/tree/72cc375f0a9d7083323552f618bb4036388f6e00)
+The [shared Cardano model](https://github.com/lambdasistemi/cardano-lean/tree/fe44236e44fc648e14a41d5a4baa156dd732f0e1)
 supplies the projected Conway UTXO transition, native-script and stake account rules. Its
-[Conway proofs](https://github.com/lambdasistemi/cardano-lean/tree/72cc375f0a9d7083323552f618bb4036388f6e00#correspondence-with-the-conway-specification)
+[Conway proofs](https://github.com/lambdasistemi/cardano-lean/tree/fe44236e44fc648e14a41d5a4baa156dd732f0e1#correspondence-with-the-conway-specification)
 check the covered rules against the pinned Agda specification. The shared
 project checks that step separately. This repository
 owns the Amaru adapters, guard order, error codes, Rattle contracts and
@@ -84,7 +84,7 @@ Code 0 means all three checks passed. These codes belong to the translation.
 For example, slot 42 is outside the interval [20, 42). If the transaction is
 also too large, the result is 2. A wrong network takes precedence over both.
 
-[The Lean interval rule](https://github.com/lambdasistemi/cardano-lean/blob/72cc375f0a9d7083323552f618bb4036388f6e00/lean/CardanoInterval.lean) contains just the membership test,
+[The Lean interval rule](https://github.com/lambdasistemi/cardano-lean/blob/fe44236e44fc648e14a41d5a4baa156dd732f0e1/lean/CardanoInterval.lean) contains just the membership test,
 its inductive definition and their equivalence. [Lean preflight](lean/AmaruInterval.lean)
 models the three decisions and the order of refusals. Values are already
 decoded. False represents Testnet and true represents Mainnet. The proof
@@ -169,6 +169,7 @@ the correspondence for every representable input.
 | `batch-update-agrees` | Compare the selected entry with the deposit book at any batch step. |
 | `sequence-receipt-agrees` | On every accepted sequence the [receipt sum](M20.md) equals the fee increase. |
 | `batch-receipt-agrees` | Apply that result to a batch with computed deposit candidates. |
+| `deposit-total-agrees` | [Count each live purpose once](M21.md) from any covering key list. |
 
 The comparison depends on the Rattle frontend, the Lean translation and native
 natural-number evaluation. The interval, start, expiry, minimum, linear fee, key membership, witness membership, output minimum, scaled comparison,
@@ -192,7 +193,7 @@ The comparison also compiles the Rattle function bodies with Rust after removing
 and compares the error payloads. These comparisons do not prove equivalence
 to the original Rust node, its decoding, or a linked binary.
 
-Fifty-three controls check the proof boundary. Changing the upper bound to inclusive
+Fifty-four controls check the proof boundary. Changing the upper bound to inclusive
 must fail the Rattle proof. Changing the size error code in both the program
 and its contract must pass Rattle and fail the Lean correspondence proof.
 [M1](M1.md) describes the two native-script controls. [M2](M2.md) covers
@@ -211,6 +212,7 @@ deposit accounting and the two conditional coin conservation proofs.
 [M18](M18.md) changes the proposal formula and its price field.
 [M19](M19.md) tests collateral preservation and the branch selector.
 [M20](M20.md) checks both fee differences with arbitrary opening pots.
+[M21](M21.md) requires the full deposit total even with repeated keys.
 
 ## Keep the translation pinned
 
@@ -235,7 +237,7 @@ the surrounding ledger behavior.
 
 ## Feed back
 
-The [time](M1.md#review-note-for-amaru), [stake](M2.md#review-note-for-amaru), [vote](M3.md#review-note-for-amaru), [collateral](M4.md#review-note-for-amaru), [fee](M5.md#review-note-for-amaru), [native-script](M6.md#review-note-for-amaru), [witness](M7.md#review-note-for-amaru), [output](M8.md#review-note-for-amaru), [treasury and resources](M9.md#review-note-for-amaru), [input resolution](M10.md#review-note-for-amaru), [settlement](M11.md#review-note-for-amaru), [lookup](M12.md#review-note-for-amaru), [alignment](M13.md#review-note-for-amaru), [input balances](M14.md#review-note-for-amaru), [sequences](M15.md#review-note-for-amaru), [stake edit pairs](M16.md#review-note-for-amaru), [pool registrations](M17.md#review-note-for-amaru), [proposal deposits](M18.md#review-note-for-amaru) [batches](M19.md#review-note-for-amaru) and [fee receipts](M20.md#review-note-for-amaru) notes record the precise claims.
+The [time](M1.md#review-note-for-amaru), [stake](M2.md#review-note-for-amaru), [vote](M3.md#review-note-for-amaru), [collateral](M4.md#review-note-for-amaru), [fee](M5.md#review-note-for-amaru), [native-script](M6.md#review-note-for-amaru), [witness](M7.md#review-note-for-amaru), [output](M8.md#review-note-for-amaru), [treasury and resources](M9.md#review-note-for-amaru), [input resolution](M10.md#review-note-for-amaru), [settlement](M11.md#review-note-for-amaru), [lookup](M12.md#review-note-for-amaru), [alignment](M13.md#review-note-for-amaru), [input balances](M14.md#review-note-for-amaru), [sequences](M15.md#review-note-for-amaru), [stake edit pairs](M16.md#review-note-for-amaru), [pool registrations](M17.md#review-note-for-amaru), [proposal deposits](M18.md#review-note-for-amaru) [batches](M19.md#review-note-for-amaru) [fee receipts](M20.md#review-note-for-amaru) and [deposit totals](M21.md#review-note-for-amaru) notes record the precise claims.
 The Amaru team will define how it wants to receive and use these results.
 The source manifest, executable comparison, proof statements and limitations
 are available for that discussion. No upstream change is implied.

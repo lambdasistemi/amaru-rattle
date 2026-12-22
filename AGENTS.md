@@ -24,7 +24,7 @@ with your own suffix. Read the statement and axiom dependencies in each
 1. Locate the Rust rule at the revision in [pins/amaru.json](pins/amaru.json).
    Describe the inputs, assumptions and expected result, including which
    error wins when several guards fail. Give a boundary example.
-2. Keep the model limited to the rule being proved. [CardanoInterval.lean](https://github.com/lambdasistemi/cardano-lean/blob/72cc375f0a9d7083323552f618bb4036388f6e00/lean/CardanoInterval.lean)
+2. Keep the model limited to the rule being proved. [CardanoInterval.lean](https://github.com/lambdasistemi/cardano-lean/blob/fe44236e44fc648e14a41d5a4baa156dd732f0e1/lean/CardanoInterval.lean)
    defines interval membership. [AmaruInterval.lean](lean/AmaruInterval.lean)
    models the decoded guards and their order. [TimeLinks.lean](lean/TimeLinks.lean)
    relates the translated predicates to the shared native-script model. Preserve existing statements
@@ -97,6 +97,7 @@ registration charges from the reconstructed deposit balance.
 For [proposal deposits](M18.md), keep candidate and committed amounts
 separate. Exercise absent and empty proposals independently and name
 the range of amounts covered by the native comparison.
+For [deposit totals](M21.md), preserve absent keys and present zero separately.
 For [receipts](M20.md), keep a nonzero opening pot in the theorem domain.
 For [batches](M19.md), include an earlier collateral settlement followed
 by ordinary registration at another price. Distinguish a missing pool
@@ -144,7 +145,7 @@ CI artifact use this inventory. Keep theorem filenames unique.
 
 For changed behavior, extend `checks/observe.rs`, `checks/observe.rt` and
 `lean/Observe.lean` together. Review sample counts. Run `nix run .` and check
-all fifty-three controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
+all fifty-four controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
 error change must pass Rattle and fail the bridge.
 
 Open a PR against [lambdasistemi/amaru-rattle main](https://github.com/lambdasistemi/amaru-rattle/pulls)

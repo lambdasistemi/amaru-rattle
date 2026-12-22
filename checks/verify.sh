@@ -78,6 +78,7 @@ Rattle rejected deleting a pool deposit on collateral settlement.
 Assuming ordinary settlement at every batch step failed batch-update-agrees.
 Counting the opening pot failed sequence-receipt-agrees.
 Reversing the fee difference failed batch-receipt-agrees.
+Ignoring all held deposits failed deposit-total-agrees.
 EOF
 cat "$out/controls.txt"
 echo "Verified preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, post-state, aligned lookups, input balances, sequences, conservation, pool and proposal deposits, batches, stake sequences, stake edits, collateral and fees. Evidence in $out"

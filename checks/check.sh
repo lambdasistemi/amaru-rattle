@@ -75,7 +75,7 @@ cmp "$tmp/rust" "$tmp/lean"
 "$tmp/sample" | sed -E 's/Some\(([^)]*)\)/\1/g; s/None/-/g' > "$tmp/rattle"
 cmp "$tmp/rattle" "$tmp/lean"
 python3 checks/counts.py "$tmp/lean" | tee "$(dirname "$results")/observations.txt"
-lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks CardanoResources CardanoTreasury ResourceLinks ResolvedInputs CardanoInputs CardanoUTXO UTXOLinks CardanoAddresses CardanoValue CardanoScripts LedgerDecision LedgerLinks CardanoMap CardanoTransition CardanoResolution MapDecision TransitionLinks CardanoAligned AlignedLinks CardanoFunding FundingLinks CardanoDeposits CardanoSequence CardanoConservation SequenceLinks CardanoAccounting StakeSequence CardanoDepositUpdate PoolDeposits ProposalDeposits CardanoBatch BatchLinks
+lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks CardanoResources CardanoTreasury ResourceLinks ResolvedInputs CardanoInputs CardanoUTXO UTXOLinks CardanoAddresses CardanoValue CardanoScripts LedgerDecision LedgerLinks CardanoMap CardanoTransition CardanoResolution MapDecision TransitionLinks CardanoAligned AlignedLinks CardanoFunding FundingLinks CardanoDeposits CardanoSequence CardanoConservation SequenceLinks CardanoAccounting StakeSequence CardanoDepositUpdate PoolDeposits ProposalDeposits CardanoBatch BatchLinks CardanoDepositTotal BookTotals
 manifest="$PWD/pins/translation.sha256"
 (cd "$results/tree/src" && sha256sum --check "$manifest")
 for theorem in includes_eq accepts_iff refusal_iff preflight_iff first_error; do
@@ -146,4 +146,7 @@ for theorem in candidate unchanged applied; do
 done
 for theorem in one cell earliest final_cell receipt_sum sequence_charges batch_charges; do
   grep -Fq "\"lean\":\"BatchLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/BatchLinks.jsonl"
+done
+for theorem in fold selected covered; do
+  grep -Fq "\"lean\":\"BookTotals.$theorem\",\"kind\":\"thm\"" "$results/out/draft/BookTotals.jsonl"
 done

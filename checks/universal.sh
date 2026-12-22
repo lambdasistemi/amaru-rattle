@@ -15,7 +15,7 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 echo '0b31f962a4582a00fba08a639c799411d283b1e3124b798b5084eae539781dc0  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt,proofs/Invariants.antt} \
     Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
-(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoTreasury,CardanoResources,CardanoInputs,CardanoUTXO,CardanoAddresses,CardanoValue,CardanoScripts,CardanoMap,CardanoTransition,CardanoResolution,CardanoAligned,CardanoFunding,CardanoDeposits,CardanoSequence,CardanoConservation,CardanoAccounting,CardanoDepositUpdate,CardanoBatch}.lean) > "$out/model.sha256"
+(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoTreasury,CardanoResources,CardanoInputs,CardanoUTXO,CardanoAddresses,CardanoValue,CardanoScripts,CardanoMap,CardanoTransition,CardanoResolution,CardanoAligned,CardanoFunding,CardanoDeposits,CardanoSequence,CardanoConservation,CardanoAccounting,CardanoDepositUpdate,CardanoBatch,CardanoDepositTotal}.lean) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
 
@@ -298,3 +298,4 @@ reject_claim proposal-charge-agrees '/^pub proposal-charge-agrees :/,/^proposal-
 reject_claim batch-update-agrees '/^pub batch-update-agrees :/,/^batch-update-agrees V /s/x.projection.declared/true/'
 reject_claim sequence-receipt-agrees '/^pub sequence-receipt-agrees :/,/^sequence-receipt-agrees V /s/Nat-sub post.fees pre.fees/post.fees/'
 reject_claim batch-receipt-agrees '/^pub batch-receipt-agrees :/,/^batch-receipt-agrees V /s/Nat-sub post.fees pre.fees/Nat-sub pre.fees post.fees/'
+reject_claim deposit-total-agrees '/^pub deposit-total-agrees :/,/^deposit-total-agrees a /s/book-total b book/book-total List-nil-con book/'

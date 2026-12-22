@@ -1,3 +1,5 @@
+from ml.CardanoDepositTotal use Covers, NodeSpec-DepositTotal-amounts as held-coins, NodeSpec-DepositTotal-total as book-total
+from ml.BookTotals use BookTotals-covered as same-total
 from ml.BatchLinks use sequence_charges, batch_charges
 from ml.CardanoBatch use NodeSpec-Batch-run as run-batch, NodeSpec-Batch-receipt as batch-receipt
 from ml.CardanoAccounting use NodeSpec-Accounting-receipt as live-receipt
@@ -5,9 +7,9 @@ from ledger.Contract use pool_step
 from ml.BatchLinks use pool_step as step-lean, contains as registers, BatchLinks-one as single-step
 from ml.CardanoBatch use NodeSpec-Batch-Item as BatchItem, advance as advance-book
 from ledger.Contract use proposal_charge
-from ml.ProposalDeposits use candidate as proposal-candidate, increase as proposal-increase
+from ml.ProposalDeposits use ProposalDeposits-candidate as proposal-candidate, increase as proposal-increase
 from ledger.Contract use pool_charge, pool_holding
-from ml.PoolDeposits use PoolDeposits-charge as charge-lean, holding, selected
+from ml.PoolDeposits use PoolDeposits-charge as charge-lean, holding, PoolDeposits-selected as selected
 from ml.Base.Classes use Membership-mem
 from ml.Init.Data.List.Basic use List-inst_membership
 from ml.CardanoDepositUpdate use Certificate, Certificate-reg_pool-con, NodeSpec-DepositUpdate-Body as DepositBody,
@@ -20,7 +22,7 @@ from ml.SequenceLinks use lookup_after, SequenceLinks-path as prefix-path, exten
 from ml.CardanoConservation use NodeSpec-Conservation-ordinary as ordinary-conservation, NodeSpec-Conservation-collateral as collateral-conservation
 from ml.CardanoSequence use resolves as resolves-at-step
 from ledger.Contract use balance as sum_coins
-from ml.FundingLinks use amounts, FundingLinks-total as total_lean, spending_total, collateral_total
+from ml.FundingLinks use FundingLinks-amounts as amounts, FundingLinks-total as total_lean, spending_total, collateral_total
 from ml.CardanoFunding use entries, NodeSpec-Funding-project as funded
 from ml.CardanoUTXO use Resolved-fee_inputs
 from ml.Base.Iter use Coded
@@ -758,3 +760,10 @@ pub batch-receipt-agrees :
     sum_coins (coins charges) ≡ Nat-sub post.fees pre.fees
 batch-receipt-agrees V cv O co dec ops value key total pre post xs charges ok paid =
     balance-agrees charges ∙ batch_charges V cv O co dec ops value key total pre post xs charges ok paid
+
+pub deposit-total-agrees :
+    (a b : LList {0} Purpose) (book : Lookup Purpose ℕ)
+    (left : Covers a book) (right : Covers b book) →
+    sum_coins (coins (held-coins a book)) ≡ book-total b book
+deposit-total-agrees a b book left right =
+    balance-agrees (held-coins a book) ∙ same-total a b book left right

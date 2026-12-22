@@ -1,5 +1,5 @@
 name = "amaruPreflight"
-defaultTargets = ["AmaruInterval", "TimeLeaves", "TimeLinks", "CardanoStake", "AmaruCollateral", "AmaruFees","NativeChildren", "NativeLinks", "WitnessLinks", "OutputChecks", "PreflightLinks","ResourceLinks", "UTXOLinks", "LedgerLinks", "TransitionLinks", "AlignedLinks", "FundingLinks", "SequenceLinks", "CardanoAccounting", "StakeSequence", "PoolDeposits", "ProposalDeposits", "BatchLinks"]
+defaultTargets = ["AmaruInterval", "TimeLeaves", "TimeLinks", "CardanoStake", "AmaruCollateral", "AmaruFees","NativeChildren", "NativeLinks", "WitnessLinks", "OutputChecks", "PreflightLinks","ResourceLinks", "UTXOLinks", "LedgerLinks", "TransitionLinks", "AlignedLinks", "FundingLinks", "SequenceLinks", "CardanoAccounting", "StakeSequence", "PoolDeposits", "ProposalDeposits", "BatchLinks", "BookTotals"]
 
 [[lean_lib]]
 name = "CardanoInterval"
@@ -207,4 +207,12 @@ srcDir = "model"
 
 [[lean_lib]]
 name = "BatchLinks"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "CardanoDepositTotal"
+srcDir = "model"
+
+[[lean_lib]]
+name = "BookTotals"
 srcDir = "lean"
