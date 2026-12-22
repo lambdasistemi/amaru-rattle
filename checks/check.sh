@@ -75,7 +75,7 @@ cmp "$tmp/rust" "$tmp/lean"
 "$tmp/sample" | sed -E 's/Some\(([^)]*)\)/\1/g; s/None/-/g' > "$tmp/rattle"
 cmp "$tmp/rattle" "$tmp/lean"
 python3 checks/counts.py "$tmp/lean" | tee "$(dirname "$results")/observations.txt"
-lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks CardanoResources CardanoTreasury ResourceLinks ResolvedInputs CardanoInputs CardanoUTXO UTXOLinks CardanoAddresses CardanoValue CardanoScripts LedgerDecision LedgerLinks CardanoMap CardanoTransition CardanoResolution MapDecision TransitionLinks CardanoAligned AlignedLinks
+lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks CardanoResources CardanoTreasury ResourceLinks ResolvedInputs CardanoInputs CardanoUTXO UTXOLinks CardanoAddresses CardanoValue CardanoScripts LedgerDecision LedgerLinks CardanoMap CardanoTransition CardanoResolution MapDecision TransitionLinks CardanoAligned AlignedLinks CardanoFunding FundingLinks CardanoDeposits CardanoSequence CardanoConservation SequenceLinks
 manifest="$PWD/pins/translation.sha256"
 (cd "$results/tree/src" && sha256sum --check "$manifest")
 for theorem in includes_eq accepts_iff refusal_iff preflight_iff first_error; do
@@ -128,4 +128,10 @@ for theorem in update_eq lookup_eq transition_eq resolved_eq resolved_lookup; do
 done
 for theorem in state_eq lookup_eq; do
   grep -Fq "\"lean\":\"AlignedLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/AlignedLinks.jsonl"
+done
+for theorem in coin_balance spending_total collateral_total key_locks lookup_eq; do
+  grep -Fq "\"lean\":\"FundingLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/FundingLinks.jsonl"
+done
+for theorem in lookup_after stops; do
+  grep -Fq "\"lean\":\"SequenceLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/SequenceLinks.jsonl"
 done

@@ -1,3 +1,7 @@
+import SequenceLinks
+import CardanoSequence
+import CardanoConservation
+import FundingLinks
 import AlignedLinks
 import TransitionLinks
 import LedgerLinks
@@ -128,3 +132,36 @@ import AmaruInterval
 #print axioms NodeSpec.Aligned.withdrawal_at
 #print axioms NodeSpec.Aligned.totals
 #print axioms NodeSpec.Aligned.step_iff
+#print axioms FundingLinks.coin_balance
+#print axioms FundingLinks.spending_total
+#print axioms FundingLinks.collateral_total
+#print axioms FundingLinks.key_locks
+#print axioms FundingLinks.lookup_eq
+#print axioms NodeSpec.Inputs.distinctKeys
+#print axioms NodeSpec.Funding.entries_iff
+#print axioms NodeSpec.Funding.distinct
+#print axioms NodeSpec.Funding.balance_eq
+#print axioms NodeSpec.Funding.locks_iff
+#print axioms NodeSpec.Funding.totals
+#print axioms NodeSpec.Funding.step_iff
+#print axioms NodeSpec.Deposits.accounting
+#print axioms NodeSpec.Deposits.step_iff
+#print axioms NodeSpec.Deposits.committed
+#print axioms NodeSpec.Sequence.append
+#print axioms NodeSpec.Sequence.split_iff
+#print axioms NodeSpec.Sequence.resolves
+#print axioms NodeSpec.Funding.reorder
+#print axioms NodeSpec.Conservation.generated_balance
+#print axioms NodeSpec.Conservation.return_balance
+#print axioms NodeSpec.Conservation.update
+#print axioms NodeSpec.Conservation.covered
+#print axioms NodeSpec.Conservation.ordinary
+#print axioms NodeSpec.Conservation.collateral
+#print axioms NodeSpec.Conservation.Laws.commute
+#print axioms NodeSpec.Conservation.Laws.plus
+#print axioms NodeSpec.Conservation.Laws.inject
+#print axioms NodeSpec.Conservation.Represents.oldKeys
+#print axioms NodeSpec.Conservation.Represents.newKeys
+#print axioms NodeSpec.Conservation.Represents.fresh
+#print axioms SequenceLinks.lookup_after
+#print axioms SequenceLinks.stops

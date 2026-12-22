@@ -1,5 +1,6 @@
-// Feed the original resolver two possible input labels, one coin per UTxO.
-// Scripts and witness effects are outside this projection.
+// Feed the original resolver two possible input labels. The domain check
+// uses one coin per key. Funding varies the amounts and payment credentials.
+// The adapter records no script execution or witness enforcement.
 use super::pure;
 use std::collections::BTreeSet as Set;
 type TransactionInput = u64;
@@ -29,10 +30,10 @@ impl Script {
 #[derive(Clone)]
 enum MemoizedDatum { Hash(Box<u64>), None, Inline(u64) }
 struct Byron { root: u64 }
-struct Shelley;
+struct Shelley(bool);
 impl Shelley {
     fn payment(&self) -> &Self { self }
-    fn is_script(&self) -> bool { false }
+    fn is_script(&self) -> bool { self.0 }
     fn as_hash(&self) -> u64 { 0 }
 }
 enum Address { Byron(Byron), Shelley(Shelley) }
@@ -51,7 +52,7 @@ trait WitnessSlice {
 impl UtxoSlice for Set<u64> {
     fn lookup(&self, input: &u64) -> Option<&Output> {
         static COIN: Output = Output {
-            address: Address::Shelley(Shelley), datum: MemoizedDatum::None, script: None, value: 1,
+            address: Address::Shelley(Shelley(false)), datum: MemoizedDatum::None, script: None, value: 1,
         };
         self.contains(input).then_some(&COIN)
     }
@@ -126,4 +127,61 @@ pub fn observe() {
             }
         }
     }
+}
+
+// Observe value consumption independently of the resolved collateral balance.
+struct Wallet {
+    cells: [Output; 2],
+    consumed: Vec<u64>,
+}
+impl UtxoSlice for Wallet {
+    fn lookup(&self, input: &u64) -> Option<&Output> { self.cells.get(*input as usize) }
+}
+impl BalanceSlice for Wallet {
+    fn consume_value(&mut self, amount: &u64) { self.consumed.push(*amount); }
+}
+impl WitnessSlice for Wallet {
+    fn require_script_witness(&mut self, _: RequiredScript) {}
+}
+
+pub fn funding() {
+    let params = ProtocolParameters { protocol_version: PROTOCOL_VERSION_11,
+        max_collateral_inputs: 2, max_ref_script_size_per_tx: 0 };
+    for s in 1..4 {
+        for r in 0..4 {
+            for c in 0..4 {
+                for scripts in 0u64..4 {
+                    for [a, b] in [[0, 0], [3, 7], [7, 3], [4, 4], [0, u64::MAX], [u64::MAX, 0],
+                                   [u64::MAX / 2, u64::MAX / 2 + 1]] {
+                        let values = [a, b];
+                        let amounts = |mask| keys(mask).into_iter().map(|k| values[k as usize]).collect::<Vec<_>>();
+                        let locks = keys(c).iter().map(|k| scripts & (1 << k) == 0).collect::<Vec<_>>();
+                        let spent = pure::balance(&amounts(s));
+                        let collateral = pure::balance(&amounts(c));
+                        let all_keys = pure::every(&locks);
+                        let refs = keys(r);
+                        let references = (!refs.is_empty()).then_some(refs.as_slice());
+                        for resolve in [when_valid::<Wallet>, when_invalid::<Wallet>] {
+                            let mut wallet = Wallet {
+                                cells: std::array::from_fn(|i| Output {
+                                    address: Address::Shelley(Shelley(scripts & (1 << i) != 0)),
+                                    datum: MemoizedDatum::None, script: None, value: values[i],
+                                }),
+                                consumed: vec![],
+                            };
+                            let result = resolve(&mut wallet, keys(s).into_iter().collect(), references,
+                                                 keys(c), &params).unwrap_or_else(|_| panic!("missing input"));
+                            assert_eq!(wallet.consumed, amounts(s));
+                            assert_eq!(wallet.consumed.iter().map(|&x| u128::from(x)).sum::<u128>(), spent);
+                            assert_eq!(u128::from(result.collateral.value.0), collateral);
+                            assert_eq!(result.collateral.locked_at_script.is_none(), all_keys);
+                        }
+                        println!("funding {s} {r} {c} {scripts} {a} {b} {spent} {collateral} {all_keys}");
+                    }
+                }
+            }
+        }
+    }
+    // Outside the native adapter's u64 balance. Check only the widened translation.
+    println!("wide {}", pure::balance(&[u64::MAX, u64::MAX]));
 }

@@ -54,6 +54,7 @@ fn main() {
     outputs::observe();
     resources::observe();
     input_domain::observe();
+    input_domain::funding();
     ledger_adapter::observe();
     accounts::observe();
     collateral::observe();

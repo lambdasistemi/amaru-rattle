@@ -1,13 +1,19 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 
-from Rattle.preflight.crate.given use successes-given
-from Rattle.preflight.specs use successes as count_true
-from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌
+from Rattle.preflight.crate.given use successes-given, balance-given
+from Rattle.preflight.specs use successes as count_true, balance as sum_coins
+from Prim.Native.Nat use ℕ, ◌+◌, ◌*◌, ◌≤◌
 from native.List use length
 from std.Path use ◌≡◌
 
 abbrev pub successes {𝓁} : successes-given {𝓁, _}
 successes = record {
   loop-passed = λ now. (now.count + count_true now.passed-iterator ≡ count_true now.children.now) × (now.count + length now.passed-iterator ≤ length now.children.now);
+}
+
+abbrev pub balance {𝓁} : balance-given {𝓁, _}
+balance = record {
+  loop-coin = λ now. (now.total + sum_coins now.coin-iterator ≡ sum_coins now.coins.now) ×
+    (now.total + length now.coin-iterator * 18446744073709551615 ≤ length now.coins.now * 18446744073709551615);
 }

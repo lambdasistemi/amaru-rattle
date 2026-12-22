@@ -1,3 +1,4 @@
+import FundingLinks
 import TransitionLinks
 import LedgerLinks
 import UTXOLinks
@@ -169,6 +170,27 @@ private def observeResources (amounts : List Nat) : IO Unit := do
 private def keys (mask : Nat) : List Nat :=
   [0, 1].filter (fun i => mask.testBit i)
 
+private def observeFunding : IO Unit := do
+  let ops : NodeSpec.Fees.Operations Nat := ⟨id, id, Nat.add⟩
+  let maxCoin := 18446744073709551615
+  let pairs := [(0, 0), (3, 7), (7, 3), (4, 4), (0, maxCoin), (maxCoin, 0),
+    (9223372036854775807, 9223372036854775808)]
+  for s in [1:4] do
+    for r in [:4] do
+      for c in [:4] do
+        for scripts in [:4] do
+          for (a, b) in pairs do
+            let old := fun i : Nat =>
+              if i < 2 then some (if i == 0 then a else b, !scripts.testBit i) else none
+            let rows := fun m => NodeSpec.Funding.entries old (keys m)
+            let sum := fun m => NodeSpec.Funding.balance ops Prod.fst (rows m)
+            let locks := (rows c).map (fun x => x.2.2)
+            let check := fun m => FundingLinks.total (FundingLinks.amounts ops Prod.fst (rows m))
+            unless sum s == check s && sum c == check c && locks.all id == NativeChildren.every locks do
+              throw (IO.userError "funding differs")
+            IO.println s!"funding {s} {r} {c} {scripts} {a} {b} {sum s} {sum c} {locks.all id}"
+  IO.println s!"wide {FundingLinks.total [maxCoin, maxCoin]}"
+
 private def observeDomain : IO Unit := do
   for s in [:4] do
     for r in [:4] do
@@ -252,6 +274,7 @@ def main : IO Unit := do
   observeOutputs
   observeResources locks
   observeDomain
+  observeFunding
   observeLedger
   observeLookup
   observeStake locks

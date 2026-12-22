@@ -145,3 +145,7 @@ abbrev pub post_entry : ℕ → Option ℕ → Bool → Bool → Option ℕ → 
 post_entry path old spent collateral outputs returned =
     cond (eqb path 1) (Some (update_entry old spent outputs))
       (cond (eqb path 2) (Some (update_entry old collateral returned)) None)
+
+abbrev pub balance : List ℕ → ℕ
+balance [] = 0
+balance (x ∷ xs) = x + balance xs

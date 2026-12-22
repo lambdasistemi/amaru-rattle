@@ -63,6 +63,10 @@ Rattle rejected using the spending set for collateral.
 Conflating refusal with a missing entry passed Rattle and failed post-entry-agrees.
 Changing the certificate flag in the state claim failed post-state-agrees.
 Changing spending membership in the lookup claim failed aligned-lookup-agrees.
+Rattle rejected replacing the sum of input coins with zero.
+Selecting collateral in the spending claim failed spending-agrees.
+Selecting spending inputs in the collateral claim failed collateral-inputs-agree.
+Reading the original UTxO after a successful prefix failed prefix-lookup-agrees.
 EOF
 cat "$out/controls.txt"
-echo "Verified preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, post-state, aligned lookups, stake edits, collateral and fees. Evidence in $out"
+echo "Verified preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, post-state, aligned lookups, input balances, sequences, conservation, stake edits, collateral and fees. Evidence in $out"

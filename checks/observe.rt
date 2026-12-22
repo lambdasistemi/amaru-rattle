@@ -140,6 +140,39 @@ fn main() {
             }
         }
     }
+    let pairs: [(u64, u64); 7] = [(0, 0), (3, 7), (7, 3), (4, 4), (0, 18446744073709551615),
+        (18446744073709551615, 0), (9223372036854775807, 9223372036854775808)];
+    for s in 1u64..4 {
+        for r in 0u64..4 {
+            for c in 0u64..4 {
+                for scripts in 0u64..4 {
+                    for (a, b) in pairs {
+                        let values = [a, b];
+                        let mut spent = [0u64; 2];
+                        let mut collateral = [0u64; 2];
+                        let mut locks = [true; 2];
+                        let mut ns = 0usize;
+                        let mut nc = 0usize;
+                        for i in 0usize..2 {
+                            if s & (1u64 << i) != 0 {
+                                spent[ns] = values[i];
+                                ns += 1;
+                            }
+                            if c & (1u64 << i) != 0 {
+                                collateral[nc] = values[i];
+                                locks[nc] = scripts & (1u64 << i) == 0;
+                                nc += 1;
+                            }
+                        }
+                        println!("funding {} {} {} {} {} {} {} {} {}", s, r, c, scripts, a, b,
+                            preflight::balance(&spent[..ns]), preflight::balance(&collateral[..nc]),
+                            preflight::every(&locks[..nc]));
+                    }
+                }
+            }
+        }
+    }
+    println!("wide {}", preflight::balance(&[18446744073709551615u64, 18446744073709551615]));
     for e in [0u64, 1] {
         for n in [0u64, 1] {
             for a in [None, Some(0u64), Some(63), Some(64), Some(65), Some(18446744073709551615)] {

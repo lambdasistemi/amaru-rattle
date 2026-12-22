@@ -1,3 +1,11 @@
+from ml.CardanoSequence use NodeSpec-Sequence-Item as SequenceItem, NodeSpec-Sequence-run as run-items
+from ml.SequenceLinks use lookup_after, SequenceLinks-path as prefix-path, extend as extend-items
+from ml.CardanoConservation use NodeSpec-Conservation-ordinary as ordinary-conservation, NodeSpec-Conservation-collateral as collateral-conservation
+from ml.CardanoSequence use resolves as resolves-at-step
+from ledger.Contract use balance as sum_coins
+from ml.FundingLinks use amounts, FundingLinks-total as total_lean, spending_total, collateral_total
+from ml.CardanoFunding use entries, NodeSpec-Funding-project as funded
+from ml.CardanoUTXO use Resolved-fee_inputs
 from ml.Base.Iter use Coded
 from ml.CardanoAligned use Bundle, NodeSpec-Aligned-step as aligned-step, generated, returned
 from ml.CardanoMap use Lookup
@@ -581,3 +589,72 @@ aligned-lookup-agrees V cv O co D cd dec ops pre p b e n he hp label k =
     entry-for-labels path (mark (pre.utxo k)) (member-key p.resolved.spending k)
       (member-key p.resolved.collateral k) (mark out) (mark ret) ∙
     aligned-cell V cv O co D cd dec ops pre p b e n he hp label k
+
+-- Pass the exact list of coin projections to the Rattle contract.
+abbrev coins : LList {0} ℕ → List ℕ
+coins xs = elim xs as (λ _. List ℕ)
+    [ List-nil-con ↦ [] | List-cons-con x (tail → rest) ↦ x ∷ rest ]
+
+pub balance-agrees : (xs : LList {0} ℕ) → sum_coins (coins xs) ≡ total_lean xs
+balance-agrees xs = elim xs as (λ ys. sum_coins (coins ys) ≡ total_lean ys)
+    [ List-nil-con ↦ refl
+    | List-cons-con x (tail → ih) ↦ ap (λ n. x + n) ih ∙ add-agrees x (total_lean tail) ]
+
+pub spending-agrees :
+    (V : Type 0) (cv : Coded {0} V) (O : Type 0) (co : Coded {0} O)
+    (D : Type 0) (ops : Operations V) (value : O → V) (key : O → Bool)
+    (z : ops.coin (ops.inject 0) ≡ 0)
+    (plus : (a b : V) → ops.coin (ops.add a b) ≡ Nat-add (ops.coin a) (ops.coin b))
+    (pre : LedgerState (Lookup ℕ O) D) (p : Projection V O D) →
+    let rows = entries {O = O} ⦃cO = co⦄ pre.utxo p.resolved.spending in
+    let q = funded {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ {D = D} ops value key pre p in
+    sum_coins (coins (amounts {V' = V} {O = O} ops value rows)) ≡ ops.coin q.flows.spent
+spending-agrees V cv O co D ops value key z plus pre p =
+    let rows = entries {O = O} ⦃cO = co⦄ pre.utxo p.resolved.spending in
+    balance-agrees (amounts {V' = V} {O = O} ops value rows) ∙
+    spending_total V cv O co D ops value key z plus pre p
+
+pub collateral-inputs-agree :
+    (V : Type 0) (cv : Coded {0} V) (O : Type 0) (co : Coded {0} O)
+    (D : Type 0) (ops : Operations V) (value : O → V) (key : O → Bool)
+    (z : ops.coin (ops.inject 0) ≡ 0)
+    (plus : (a b : V) → ops.coin (ops.add a b) ≡ Nat-add (ops.coin a) (ops.coin b))
+    (pre : LedgerState (Lookup ℕ O) D) (p : Projection V O D) →
+    let rows = entries {O = O} ⦃cO = co⦄ pre.utxo p.resolved.collateral in
+    let q = funded {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ {D = D} ops value key pre p in
+    sum_coins (coins (amounts {V' = V} {O = O} ops value rows)) ≡
+      ops.coin (Resolved-fee_inputs {V' = V} q.resolved).inputs
+collateral-inputs-agree V cv O co D ops value key z plus pre p =
+    let rows = entries {O = O} ⦃cO = co⦄ pre.utxo p.resolved.collateral in
+    balance-agrees (amounts {V' = V} {O = O} ops value rows) ∙
+    collateral_total V cv O co D ops value key z plus pre p
+
+pub prefix-lookup-agrees :
+    (V : Type 0) (cv : Coded {0} V) (O : Type 0) (co : Coded {0} O)
+    (D : Type 0) (cd : Coded {0} D) (dec : DecidableEq {0} V) (ops : Operations V)
+    (value : O → V) (key : O → Bool) (total : D → ℕ)
+    (pre mid : LedgerState (Lookup ℕ O) D) (xs : LList {0} (SequenceItem V O D))
+    (ok : run-items {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ {D = D} ⦃cD = cd⦄ ⦃i1 = dec⦄
+      ops value key total pre xs ≡ Option-some-con mid)
+    (p : Projection V O D) (b : Bundle V O)
+    (e : Bool) (n : LOption {0} Bool) (he : p.resolved.expected ≡ network e)
+    (hp : p.resolved.network ≡ Option-map {0, 0} {α = Bool} {β = ℕ} network n)
+    (label : O → ℕ) (k : ℕ) →
+    let mark = Option-map {0, 0} {α = O} {β = ℕ} label in
+    let path = prefix-path {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ {D = D} ⦃i1 = dec⦄ ops value key total mid p b e n in
+    let out = generated {V' = V} {O = O} ⦃cO = co⦄ b.key b.ordinary k in
+    let ret = returned {V' = V} {O = O} b k in
+    entry-result (post_entry path (cell (mark (mid.utxo k)))
+      (member-key p.resolved.spending k) (member-key p.resolved.collateral k)
+      (cell (mark out)) (cell (mark ret))) ≡
+      Option-map {0, 0} {α = LedgerState (Lookup ℕ O) D} {β = LOption {0} ℕ}
+        (λ post. mark (post.utxo k))
+        (extend-items {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ {D = D} ⦃cD = cd⦄ ⦃i1 = dec⦄ ops value key total pre xs p b)
+prefix-lookup-agrees V cv O co D cd dec ops value key total pre mid xs ok p b e n he hp label k =
+    let mark = Option-map {0, 0} {α = O} {β = ℕ} label in
+    let path = prefix-path {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ {D = D} ⦃i1 = dec⦄ ops value key total mid p b e n in
+    let out = generated {V' = V} {O = O} ⦃cO = co⦄ b.key b.ordinary k in
+    let ret = returned {V' = V} {O = O} b k in
+    entry-for-labels path (mark (mid.utxo k)) (member-key p.resolved.spending k)
+      (member-key p.resolved.collateral k) (mark out) (mark ret) ∙
+    lookup_after V cv O co D cd dec ops value key total pre mid xs ok p b e n he hp label k

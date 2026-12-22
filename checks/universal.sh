@@ -12,10 +12,10 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
-echo 'b1c7e1cb253072eee5fad87f511a739b7da9255c308b1f4ca240d5270f5484d9  rattle/src/lib.rt' | sha256sum -c -
+echo '232433ae013da46e1ea47c5c28c349070b027aea0ed15b5d71529692a9c48588  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt,proofs/Invariants.antt} \
     Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
-(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoTreasury,CardanoResources,CardanoInputs,CardanoUTXO,CardanoAddresses,CardanoValue,CardanoScripts,CardanoMap,CardanoTransition,CardanoResolution,CardanoAligned}.lean) > "$out/model.sha256"
+(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoTreasury,CardanoResources,CardanoInputs,CardanoUTXO,CardanoAddresses,CardanoValue,CardanoScripts,CardanoMap,CardanoTransition,CardanoResolution,CardanoAligned,CardanoFunding,CardanoDeposits,CardanoSequence,CardanoConservation}.lean) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
 
@@ -64,7 +64,17 @@ claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees
         ml.CardanoResolution.{found_iff,NodeSpec-Resolution-step_iff,agrees}
         ledger.Proof.{post-state-agrees,aligned-lookup-agrees}
         ml.AlignedLinks.{state_eq,AlignedLinks-lookup-eq}
-        ml.CardanoAligned.{generated_iff,returned_iff,ordinary_at,return_alignment,withdrawal_at,totals,NodeSpec-Aligned-step_iff}
+        ml.CardanoAligned.{generated_iff,returned_iff,ordinary_at,return_alignment,withdrawal_at,NodeSpec-Aligned-totals,NodeSpec-Aligned-step_iff}
+        ledger.Proof.{balance-agrees,spending-agrees,collateral-inputs-agree}
+        ml.FundingLinks.{coin-balance,spending_total,collateral_total,key_locks,FundingLinks-lookup-eq}
+        ml.CardanoInputs.distinct_keys
+        ml.CardanoFunding.{entries_iff,distinct,balance-eq,locks_iff,NodeSpec-Funding-totals,NodeSpec-Funding-step_iff}
+        ml.CardanoFunding.reorder
+        ml.CardanoDeposits.{accounting,NodeSpec-Deposits-step_iff,committed}
+        ml.CardanoSequence.{append,split_iff,resolves}
+        ml.CardanoConservation.{generated-balance,return_balance,NodeSpec-Conservation-update,covered,NodeSpec-Conservation-ordinary,NodeSpec-Conservation-collateral}
+        ml.SequenceLinks.{lookup_after,stops}
+        ledger.Proof.prefix-lookup-agrees
         ml.TimeLeaves.{start_iff,expire_iff}
         ml.CardanoStake.{register_iff,retire_iff,edit-price,delegate_iff,join_vote_iff})
 show=()
@@ -325,3 +335,6 @@ reject_claim() {
 }
 reject_claim post-state-agrees '/^pub post-state-agrees :/,/^post-state-agrees U /s/pre e ev tag cert)/pre e ev tag false)/'
 reject_claim aligned-lookup-agrees '/^pub aligned-lookup-agrees :/,/^aligned-lookup-agrees V /s/member-key p.resolved.spending k/member-key p.resolved.collateral k/'
+reject_claim spending-agrees '/^pub spending-agrees :/,/^spending-agrees V /s/p.resolved.spending/p.resolved.collateral/'
+reject_claim collateral-inputs-agree '/^pub collateral-inputs-agree :/,/^collateral-inputs-agree V /s/p.resolved.collateral/p.resolved.spending/'
+reject_claim prefix-lookup-agrees '/^pub prefix-lookup-agrees :/,/^prefix-lookup-agrees V /s/mark (mid.utxo k)/mark (pre.utxo k)/'

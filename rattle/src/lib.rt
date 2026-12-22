@@ -336,3 +336,14 @@ pub fn post_entry(path: u8, old: Option<u64>, spent: bool, collateral: bool,
     if path == 2 { return Some(update_entry(old, collateral, returned)); }
     None
 }
+
+#[total]
+pub fn balance(coins: &[u64]) -> u128
+    ensures { result ≡ specs.balance coins.now }
+{
+    let mut total: u128 = 0;
+    for &coin in coins {
+        total += coin as u128;
+    }
+    total
+}

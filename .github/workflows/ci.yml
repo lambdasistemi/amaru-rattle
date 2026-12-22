@@ -39,7 +39,7 @@ jobs:
         with:
           path: source
           persist-credentials: false
-      - name: Verify the contracts, compare the pinned Rust functions and run all thirty-eight controls
+      - name: Verify the contracts, compare the pinned Rust functions and run all forty-two controls
         run: |
           set -euo pipefail
           nix run --no-update-lock-file .
@@ -83,15 +83,21 @@ jobs:
           cp .work/proofs.*/{NodeSpec-Transition-step_iff,NodeSpec-Transition-deterministic}.txt evidence/
           cp .work/proofs.*/{found_iff,NodeSpec-Resolution-step_iff,agrees}.txt evidence/
           cp .work/proofs.*/{post-state-agrees,aligned-lookup-agrees,state_eq,AlignedLinks-lookup-eq}.txt evidence/
-          cp .work/proofs.*/{generated_iff,returned_iff,ordinary_at,return_alignment,withdrawal_at,totals,NodeSpec-Aligned-step_iff}.txt evidence/
+          cp .work/proofs.*/{generated_iff,returned_iff,ordinary_at,return_alignment,withdrawal_at,NodeSpec-Aligned-totals,NodeSpec-Aligned-step_iff}.txt evidence/
+          cp .work/proofs.*/{balance-agrees,spending-agrees,collateral-inputs-agree}.txt evidence/
+          cp .work/proofs.*/{coin-balance,spending_total,collateral_total,key_locks,FundingLinks-lookup-eq}.txt evidence/
+          cp .work/proofs.*/{distinct_keys,entries_iff,distinct,balance-eq,locks_iff,NodeSpec-Funding-totals,NodeSpec-Funding-step_iff}.txt evidence/
+          cp .work/proofs.*/{reorder,accounting,NodeSpec-Deposits-step_iff,committed,append}.txt evidence/
+          cp .work/proofs.*/{split_iff,resolves,generated-balance,return_balance,NodeSpec-Conservation-update}.txt evidence/
+          cp .work/proofs.*/{covered,NodeSpec-Conservation-ordinary,NodeSpec-Conservation-collateral,lookup_after,stops,prefix-lookup-agrees}.txt evidence/
           cp .work/proofs.*/{start_iff,expire_iff,observations,controls}.txt evidence/
           cp .work/proofs.*/model.sha256 checks/axioms.txt flake.lock evidence/
           git rev-parse HEAD > evidence/commit.txt
           cp .work/proofs.*/sources.sha256 pins/* evidence/
           {
-            echo '## Preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, settlement, lookups, stake edits, collateral and fees'
-            echo 'Both AnTT kernels checked 39 bridge statements and 106 translated Lean theorems.'
-            echo 'Rust was sampled on 18,816 preflight cases, 588 time decisions, 34,992 stake decisions, 16,464 collateral checks, 43,224 fee comparisons, 1,397 native-script rows, 8,192 witness rows, 4,096 output rows, 294 treasury cases, 729 resource cases and 768 input cases. The adapter has 240 combined cases, 232 address, readiness and settlement cases and 1,280 map queries. Whole-node equivalence remains open.'
+            echo '## Preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, settlement, lookups, funding, sequences, conservation, stake edits, collateral and fees'
+            echo 'Both AnTT kernels checked 43 bridge statements and 133 translated Lean theorems.'
+            echo 'Rust was sampled on 1,344 input balance cases, 18,816 preflight cases, 588 time decisions, 34,992 stake decisions, 16,464 collateral checks, 43,224 fee comparisons, 1,397 native-script rows, 8,192 witness rows, 4,096 output rows, 294 treasury cases, 729 resource cases and 768 input cases. The adapter has 240 combined cases, 232 address, readiness and settlement cases and 1,280 map queries. Whole-node equivalence remains open.'
             for file in evidence/*.txt; do
               echo '~~~'
               cat "$file"

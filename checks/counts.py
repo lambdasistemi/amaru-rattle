@@ -52,6 +52,12 @@ ledger = Counter()
 entries = ("-", "0", "1", str(2**64 - 1))
 queries = set(product(("0", "1", "2", "3", "255"), entries, bits, bits, entries, entries))
 lookups = Counter()
+amount_pairs = [(0, 0), (3, 7), (7, 3), (4, 4), (0, maximum), (maximum, 0),
+                (maximum // 2, maximum // 2 + 1)]
+funding = {(s, r, c, scripts, a, b) for s, r, c, scripts, (a, b) in
+           product(range(1, 4), range(4), range(4), range(4), amount_pairs)}
+funded = Counter()
+wide = True
 declarations = set(product(locks, bounds, bounds))
 treasury = Counter()
 limit_pairs = [(0, 0), (1, 0), (0, 1), (1, 1), (204799, 204800), (204800, 204800),
@@ -64,6 +70,23 @@ outcomes = Counter()
 prices, payments = Counter(), Counter()
 for line in Path(sys.argv[1]).read_text().splitlines():
     fields = line.split()
+    if fields[0] == "funding":
+        key = tuple(map(int, fields[1:7]))
+        if key not in funding:
+            raise SystemExit(f"Unexpected or repeated funding case {line}")
+        funding.remove(key)
+        s, r, c, scripts, a, b = key
+        totals = [sum(x for i, x in enumerate([a, b]) if mask & (1 << i)) for mask in (s, c)]
+        locks = not bool(scripts & c)
+        if fields[7:] != [*map(str, totals), str(locks).lower()]:
+            raise SystemExit(f"Wrong funding projection {line}")
+        funded[locks] += 1
+        continue
+    if fields[0] == "wide":
+        if not wide or fields[1:] != [str(2 * maximum)]:
+            raise SystemExit(f"Wrong or repeated widened sum {line}")
+        wide = False
+        continue
     if fields[0] == "lookup":
         key = tuple(fields[1:7])
         if key not in queries:
@@ -273,6 +296,9 @@ print("preflight", dict(sorted(preflight.items())))
 
 if queries:
     raise SystemExit("Missing post-state queries")
+if funding or wide:
+    raise SystemExit("Missing funding or widened sum checks")
+print("funding", dict(sorted(funded.items())), "plus one widened sum")
 print("lookups", dict(sorted(lookups.items())))
 if addresses or ready_cases or paths:
     raise SystemExit("Missing address, readiness or post-state decision rows")

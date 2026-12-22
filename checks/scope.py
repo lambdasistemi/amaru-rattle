@@ -30,7 +30,9 @@ allowed = {
     "TransitionLinks.lean": ["update_eq", "lookup_eq", "path", "transition_eq", "resolved_eq",
                              "resolved_lookup"],
     "AlignedLinks.lean": ["path", "state_eq", "lookup_eq"],
-    "Observe.lean": ["observeStake", "observeCollateral", "observeFees", "observeNative", "observeWitnesses", "observeOutputs", "observeResources", "keys", "observeDomain", "observeLedger", "observeLookup", "main"],
+    "FundingLinks.lean": ["total", "amounts", "coin_balance", "spending_total", "collateral_total", "key_locks", "lookup_eq"],
+    "SequenceLinks.lean": ["path", "extend", "lookup_after", "stops"],
+    "Observe.lean": ["observeStake", "observeCollateral", "observeFees", "observeNative", "observeWitnesses", "observeOutputs", "observeResources", "keys", "observeFunding", "observeDomain", "observeLedger", "observeLookup", "main"],
     "Axioms.lean": [],
 }
 root = Path("lean")
@@ -41,4 +43,4 @@ for file, names in allowed.items():
     actual = re.findall(r"^\s*(?:private\s+)?(?:def|theorem|lemma|inductive|abbrev|structure|axiom|opaque)\s+(\w+)", text, re.M)
     if actual != names or re.search(r"\b(sorry|admit|axiom)\b", text):
         raise SystemExit(f"Review the declarations in {file}: {actual}")
-print("Lean inventory matches preflight, native scripts, witnesses, outputs, treasury, resources, input resolution, UTXO, post-state, aligned lookups, stake, collateral and fee checks.")
+print("Lean inventory matches preflight, native scripts, witnesses, outputs, treasury, resources, input resolution, UTXO, post-state, aligned lookups, funding, sequences, conservation, stake, collateral and fee checks.")

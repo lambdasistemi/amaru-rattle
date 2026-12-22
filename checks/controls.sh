@@ -106,3 +106,7 @@ cp rattle/src/lib.rt "$tmp/src/lib.rt"
 sed -i 's/update_entry(old, collateral, returned)/update_entry(old, spent, returned)/' "$tmp/src/lib.rt"
 grep -Fq 'update_entry(old, spent, returned)' "$tmp/src/lib.rt"
 reject post_entry
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i '/^pub fn balance(/,/^}/s/^    total$/    0/' "$tmp/src/lib.rt"
+grep -q '^    0$' "$tmp/src/lib.rt"
+reject balance

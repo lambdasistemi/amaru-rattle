@@ -4,9 +4,9 @@
 
 This project translates selected [Amaru](https://github.com/pragma-org/amaru)
 rules into Rattle and proves that their contracts agree with a Lean model.
-The [shared Cardano model](https://github.com/lambdasistemi/cardano-lean/tree/82739d9ceabe6eeb2b1353115ad21a526e701904)
+The [shared Cardano model](https://github.com/lambdasistemi/cardano-lean/tree/b2bfa2d9addf8aa861e6289c5c604822ead86ca5)
 supplies the projected Conway UTXO transition, native-script and stake account rules. Its
-[Conway proofs](https://github.com/lambdasistemi/cardano-lean/tree/82739d9ceabe6eeb2b1353115ad21a526e701904#correspondence-with-the-conway-specification)
+[Conway proofs](https://github.com/lambdasistemi/cardano-lean/tree/b2bfa2d9addf8aa861e6289c5c604822ead86ca5#correspondence-with-the-conway-specification)
 check the covered rules against the pinned Agda specification. The shared
 project checks that step separately. This repository
 owns the Amaru adapters, guard order, error codes, Rattle contracts and
@@ -59,7 +59,7 @@ Code 0 means all three checks passed. These codes belong to the translation.
 For example, slot 42 is outside the interval [20, 42). If the transaction is
 also too large, the result is 2. A wrong network takes precedence over both.
 
-[The Lean interval rule](https://github.com/lambdasistemi/cardano-lean/blob/82739d9ceabe6eeb2b1353115ad21a526e701904/lean/CardanoInterval.lean) contains just the membership test,
+[The Lean interval rule](https://github.com/lambdasistemi/cardano-lean/blob/b2bfa2d9addf8aa861e6289c5c604822ead86ca5/lean/CardanoInterval.lean) contains just the membership test,
 its inductive definition and their equivalence. [Lean preflight](lean/AmaruInterval.lean)
 models the three decisions and the order of refusals. Values are already
 decoded. False represents Testnet and true represents Mainnet. The proof
@@ -88,7 +88,7 @@ total. Three separate facts describe key locks, input presence and asset balance
 
 ## Prove
 
-[Rattle](rattle/src/lib.rt) proves its thirty-four total functions satisfy their
+[Rattle](rattle/src/lib.rt) proves its thirty-five total functions satisfy their
 [contracts](rattle/specs/Lib.antt). [Bridge.antt](Bridge.antt) imports those
 same definitions and the regenerated Lean modules. Two AnTT kernels check
 the correspondence for every representable input.
@@ -131,11 +131,15 @@ the correspondence for every representable input.
 | `post-entry-agrees` | Separate refusal, successful absence and successful presence. |
 | `post-state-agrees` | Equate the Rattle branch selection with the guarded shared UTXOS step. |
 | `aligned-lookup-agrees` | Compare Rattle's nested result with any lookup in the aligned Lean transition. |
+| `balance-agrees` | Sum all amounts in a widened accumulator. |
+| `spending-agrees` | Recover spent coin from the spending restriction. |
+| `collateral-inputs-agree` | Recover input coin from the collateral restriction. |
+| `prefix-lookup-agrees` | Read the intermediate UTxO after any successful prefix. |
 
 The comparison depends on the Rattle frontend, the Lean translation and native
 natural-number evaluation. The interval, start, expiry, minimum, linear fee, key membership, witness membership, output minimum, scaled comparison,
 treasury, resource, address and combined decision equalities use no axioms. The translated treasury omission
-and failed conversion theorems also use no axioms. The other twenty-four bridge statements and 104
+and failed conversion theorems also use no axioms. The other twenty-eight bridge statements and 131
 exported Lean theorems use excluded middle. CI checks the dependencies of each theorem.
 
 **What remains empirical.** The [Rust comparison](checks/observe.rs) runs
@@ -145,12 +149,12 @@ exported Lean theorems use excluded middle. CI checks the dependencies of each t
 [294 treasury and 729 resource cases](M9.md) and [768 input cases](M10.md) against extracted Amaru
 functions with adapters. Another 240 cases check the combined decision alone.
 [M11](M11.md) tests network and balance guards and adds 232 adapter rows.
-[M12](M12.md) adds 1,280 post-state lookup combinations. The comparison also
-compiles the Rattle function bodies with Rust after removing the annotations
+[M12](M12.md) adds 1,280 post-state lookup combinations. [M14](M14.md) checks 1,344 funding cases.
+The comparison also compiles the Rattle function bodies with Rust after removing the annotations
 and compares the error payloads. These comparisons do not prove equivalence
 to the original Rust node, its decoding, or a linked binary.
 
-Thirty-eight controls check the proof boundary. Changing the upper bound to inclusive
+Forty-two controls check the proof boundary. Changing the upper bound to inclusive
 must fail the Rattle proof. Changing the size error code in both the program
 and its contract must pass Rattle and fail the Lean correspondence proof.
 [M1](M1.md) describes the two native-script controls. [M2](M2.md) covers
@@ -161,11 +165,14 @@ the three registration and refund controls. [M3](M3.md) adds two vote controls.
 [M10](M10.md) covers three controls on input resolution and composition.
 [M11](M11.md) adds three controls on the remaining guards and branch selection.
 [M12](M12.md) adds three lookup controls. [M13](M13.md) changes two arguments in the state claims.
+[M14](M14.md) changes the sum and each of the two input selectors.
+[M15](M15.md) substitutes a stale UTxO in the prefix lookup. It also covers
+deposit accounting and the two conditional coin conservation proofs.
 
 ## Keep the translation pinned
 
 [flake.lock](flake.lock) fixes the verifier toolchain and shared model. [The translation hashes](pins/translation.sha256)
-fix the generated Lean-to-AnTT modules. Verification regenerates all thirty-four files and
+fix the generated Lean-to-AnTT modules. Verification regenerates all forty files and
 fails on any drift. Review the generated modules before changing those hashes.
 
 Set `AMARU_COMMIT` to the full lowercase SHA of the revision you want to test.
@@ -182,7 +189,7 @@ the surrounding ledger behavior.
 
 ## Feed back
 
-The [time](M1.md#review-note-for-amaru), [stake](M2.md#review-note-for-amaru), [vote](M3.md#review-note-for-amaru), [collateral](M4.md#review-note-for-amaru), [fee](M5.md#review-note-for-amaru), [native-script](M6.md#review-note-for-amaru), [witness](M7.md#review-note-for-amaru), [output](M8.md#review-note-for-amaru), [treasury and resources](M9.md#review-note-for-amaru), [input resolution](M10.md#review-note-for-amaru), [settlement](M11.md#review-note-for-amaru), [lookup](M12.md#review-note-for-amaru) and [alignment](M13.md#review-note-for-amaru) notes record the precise claims.
+The [time](M1.md#review-note-for-amaru), [stake](M2.md#review-note-for-amaru), [vote](M3.md#review-note-for-amaru), [collateral](M4.md#review-note-for-amaru), [fee](M5.md#review-note-for-amaru), [native-script](M6.md#review-note-for-amaru), [witness](M7.md#review-note-for-amaru), [output](M8.md#review-note-for-amaru), [treasury and resources](M9.md#review-note-for-amaru), [input resolution](M10.md#review-note-for-amaru), [settlement](M11.md#review-note-for-amaru), [lookup](M12.md#review-note-for-amaru), [alignment](M13.md#review-note-for-amaru), [input balances](M14.md#review-note-for-amaru) and [sequences](M15.md#review-note-for-amaru) notes record the precise claims.
 The Amaru team will define how it wants to receive and use these results.
 The source manifest, executable comparison, proof statements and limitations
 are available for that discussion. No upstream change is implied.
