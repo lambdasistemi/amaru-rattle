@@ -56,17 +56,16 @@ jobs:
           runs=(.work/proofs.*)
           test "${#runs[@]}" -eq 1
           dir=${runs[0]}
-          python3 checks/claims.py --names > "$dir/expected"
           while read -r claim; do
             cp "$dir/${claim##*.}.txt" evidence/
-          done < "$dir/expected"
+          done < "$dir/claims"
           cp "$dir"/{observations,controls}.txt evidence/
           cp .work/proofs.*/model.sha256 checks/axioms.txt flake.lock evidence/
           git rev-parse HEAD > evidence/commit.txt
           cp .work/proofs.*/sources.sha256 pins/* evidence/
           {
             echo '## Preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, settlement, lookups, funding, sequences, conservation, stake edits, collateral and fees'
-            python3 checks/claims.py evidence
+            nix run --no-update-lock-file .#claims -- evidence
             echo 'Rust was sampled on 1,344 input balance cases, 18,816 preflight cases, 588 time decisions, 34,992 stake decisions, 2,592 stake edit pairs, 144 pool registration pairs, 48 proposal charges, 432 pool trajectories, 16,464 collateral checks, 43,224 fee comparisons, 1,397 native-script rows, 8,192 witness rows, 4,096 output rows, 294 treasury cases, 729 resource cases and 768 input cases. The adapter has 240 combined cases, 232 address, readiness and settlement cases and 1,280 map queries. Whole-node equivalence remains open.'
             for file in evidence/*.txt; do
               echo '~~~'

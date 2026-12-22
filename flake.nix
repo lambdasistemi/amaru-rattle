@@ -30,6 +30,9 @@
       '';
     in {
       packages.${system} = {
+        claims = pkgs.writeShellScriptBin "claims" ''
+          exec ${pkgs.python3}/bin/python3 ${./checks/claims.py} "$@"
+        '';
         compile-observer = pkgs.writeShellApplication {
           name = "compile-observer";
           runtimeInputs = [ tools.prebuilt pkgs.bash pkgs.coreutils pkgs.stdenv.cc ];
