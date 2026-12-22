@@ -1,0 +1,8 @@
+#![dialect(Rust)]
+
+fn main() {
+    let absent = preflight::pool_step(None, false, true, 5);
+    let held = preflight::pool_step(absent, true, true, 9);
+    println!("{:?} {:?} {}", held, preflight::pool_step(held, true, true, 11),
+             preflight::proposal_charge(7, 3));
+}

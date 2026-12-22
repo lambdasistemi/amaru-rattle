@@ -1,3 +1,20 @@
+from ml.BatchLinks use sequence_charges, batch_charges
+from ml.CardanoBatch use NodeSpec-Batch-run as run-batch, NodeSpec-Batch-receipt as batch-receipt
+from ml.CardanoAccounting use NodeSpec-Accounting-receipt as live-receipt
+from ledger.Contract use pool_step
+from ml.BatchLinks use pool_step as step-lean, contains as registers, BatchLinks-one as single-step
+from ml.CardanoBatch use NodeSpec-Batch-Item as BatchItem, advance as advance-book
+from ledger.Contract use proposal_charge
+from ml.ProposalDeposits use candidate as proposal-candidate, increase as proposal-increase
+from ledger.Contract use pool_charge, pool_holding
+from ml.PoolDeposits use PoolDeposits-charge as charge-lean, holding, selected
+from ml.Base.Classes use Membership-mem
+from ml.Init.Data.List.Basic use List-inst_membership
+from ml.CardanoDepositUpdate use Certificate, Certificate-reg_pool-con, NodeSpec-DepositUpdate-Body as DepositBody,
+    NodeSpec-DepositUpdate-update as update-book, Prices, Purpose, Purpose-pool-con
+from ml.CardanoAccounting use NodeSpec-Accounting-conserved as conserved-sequence
+from ml.StakeSequence use finish as finish-edit, close as close-edit
+from ledger.Contract use close_fresh
 from ml.CardanoSequence use NodeSpec-Sequence-Item as SequenceItem, NodeSpec-Sequence-run as run-items
 from ml.SequenceLinks use lookup_after, SequenceLinks-path as prefix-path, extend as extend-items
 from ml.CardanoConservation use NodeSpec-Conservation-ordinary as ordinary-conservation, NodeSpec-Conservation-collateral as collateral-conservation
@@ -658,3 +675,86 @@ prefix-lookup-agrees V cv O co D cd dec ops value key total pre mid xs ok p b e 
     entry-for-labels path (mark (mid.utxo k)) (member-key p.resolved.spending k)
       (member-key p.resolved.collateral k) (mark out) (mark ret) ∙
     lookup_after V cv O co D cd dec ops value key total pre mid xs ok p b e n he hp label k
+
+retire-fresh : (a : Option ℕ) (q r : ℕ) →
+    remove (retire a 0 r) ≡ finish-edit q r (create a)
+retire-fresh none q r = refl
+retire-fresh (some d) q r =
+    retire-agrees (some (Account-mk d 0 Option-none-con)) q r
+
+pub close-fresh-agrees : (a : Option Account) (p d q r : ℕ) →
+    remove (close_fresh (present a) p d r) ≡ close-edit (encode a) p d q r
+close-fresh-agrees a p d q r =
+    retire-fresh (register (present a) p d) q r ∙
+    ap (finish-edit q r) (register-agrees a p d)
+
+pub pool-charge-agrees : (known staged : Bool) (price : ℕ) →
+    pool_charge known staged price ≡ charge-lean known staged price
+pool-charge-agrees true staged price = refl
+pool-charge-agrees false true price = refl
+pool-charge-agrees false false price = refl
+
+pub pool-holding-agrees : (old : LOption {0} ℕ) (price : ℕ) →
+    pool_holding (cell old) price ≡ holding old price
+pool-holding-agrees Option-none-con price = refl
+pool-holding-agrees (Option-some-con amount) price = refl
+
+pub pool-update-agrees :
+    (pp : Prices) (body : DepositBody) (old : Lookup Purpose ℕ) (j : ℕ)
+    (registered : Membership-mem {0, 0} {α = Certificate} {γ = LList {0} Certificate}
+      ⦃i = List-inst_membership {0} {α = Certificate}⦄ body.certs (Certificate-reg_pool-con j)) →
+    Option-some-con (pool_holding (cell (old (Purpose-pool-con j))) pp.pool) ≡
+      update-book pp body old (Purpose-pool-con j)
+pool-update-agrees pp body old j registered =
+    ap (λ amount. Option-some-con amount) (pool-holding-agrees (old (Purpose-pool-con j)) pp.pool) ∙
+    selected pp body old j registered
+
+pub proposal-charge-agrees : (pp : Prices) (body : DepositBody) (old : Lookup Purpose ℕ) →
+    proposal_charge pp.proposal body.proposal_count ≡
+      proposal-increase old (update-book pp body old) body.tx_id body.proposal_count
+proposal-charge-agrees pp body old =
+    mul-agrees pp.proposal body.proposal_count ∙ proposal-candidate pp body old
+
+pub pool-step-agrees : (old : LOption {0} ℕ) (ordinary registered : Bool) (price : ℕ) →
+    encode (pool_step (cell old) ordinary registered price) ≡ step-lean old ordinary registered price
+pool-step-agrees old false registered price = cell-roundtrip old
+pool-step-agrees old true false price = cell-roundtrip old
+pool-step-agrees old true true price =
+    ap (λ amount. Option-some-con amount) (pool-holding-agrees old price)
+
+pub batch-update-agrees :
+    (V O : Type 0) (old : Lookup Purpose ℕ) (j : ℕ) (x : BatchItem V O) →
+    encode (pool_step (cell (old (Purpose-pool-con j))) x.projection.declared
+      (registers {V' = V} {O = O} j x) x.prices.pool) ≡
+      advance-book {V' = V} {O = O} old x (Purpose-pool-con j)
+batch-update-agrees V O old j x =
+    pool-step-agrees (old (Purpose-pool-con j)) x.projection.declared
+      (registers {V' = V} {O = O} j x) x.prices.pool ∙ single-step V O old j x
+
+pub sequence-receipt-agrees :
+    (V : Type 0) (cv : Coded {0} V) (O : Type 0) (co : Coded {0} O)
+    (D : Type 0) (cd : Coded {0} D) (dec : DecidableEq {0} V) (ops : Operations V)
+    (value : O → V) (key : O → Bool) (total : D → ℕ)
+    (pre post : LedgerState (Lookup ℕ O) D) (xs : LList {0} (SequenceItem V O D))
+    (charges : LList {0} ℕ)
+    (ok : run-items {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ {D = D} ⦃cD = cd⦄ ⦃i1 = dec⦄
+      ops value key total pre xs ≡ Option-some-con post)
+    (paid : live-receipt {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ {D = D} ⦃cD = cd⦄
+      ops value ⦃i1 = dec⦄ key total pre xs ≡ Option-some-con charges) →
+    sum_coins (coins charges) ≡ Nat-sub post.fees pre.fees
+sequence-receipt-agrees V cv O co D cd dec ops value key total pre post xs charges ok paid =
+    balance-agrees charges ∙ sequence_charges V cv O co dec ops value key D cd total pre post xs charges ok paid
+
+pub batch-receipt-agrees :
+    (V : Type 0) (cv : Coded {0} V) (O : Type 0) (co : Coded {0} O)
+    (dec : DecidableEq {0} V) (ops : Operations V) (value : O → V)
+    (key : O → Bool) (total : Lookup Purpose ℕ → ℕ)
+    (pre post : LedgerState (Lookup ℕ O) (Lookup Purpose ℕ))
+    (xs : LList {0} (BatchItem V O)) (charges : LList {0} ℕ)
+    (ok : run-batch {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ ⦃i1 = dec⦄
+      ops value key total pre xs ≡ Option-some-con post)
+    (paid : batch-receipt {V' = V} ⦃cV' = cv⦄ {O = O} ⦃cO = co⦄ ⦃i1 = dec⦄
+      ops value key total pre xs ≡ Option-some-con charges) →
+    sum_coins (coins charges) ≡ Nat-sub post.fees pre.fees
+batch-receipt-agrees V cv O co dec ops value key total pre post xs charges ok paid =
+    balance-agrees charges ∙ batch_charges V cv O co dec ops value key total pre post xs charges ok paid

@@ -110,3 +110,23 @@ cp rattle/src/lib.rt "$tmp/src/lib.rt"
 sed -i '/^pub fn balance(/,/^}/s/^    total$/    0/' "$tmp/src/lib.rt"
 grep -q '^    0$' "$tmp/src/lib.rt"
 reject balance
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i '/^pub fn close_fresh(/,/^}/s/0, refund)/0, price)/' "$tmp/src/lib.rt"
+grep -q 'retire(register(present, price, deposit), 0, price)' "$tmp/src/lib.rt"
+reject close_fresh
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i '/^pub fn pool_charge(/,/^}/s/if local { return 0; }/if local { return price; }/' "$tmp/src/lib.rt"
+grep -q 'if local { return price; }' "$tmp/src/lib.rt"
+reject pool_charge
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i '/^pub fn pool_holding(/,/^}/s/Some(amount) => amount,/Some(amount) => price,/' "$tmp/src/lib.rt"
+grep -q 'Some(amount) => price,' "$tmp/src/lib.rt"
+reject pool_holding
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i '/^pub fn proposal_charge(/,/^}/s/(price as u128) \*/(price as u128) +/' "$tmp/src/lib.rt"
+grep -q '(price as u128) + (count as u128)' "$tmp/src/lib.rt"
+reject proposal_charge
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i '/^pub fn pool_step(/,/^}/s/if !ordinary { return prior; }/if !ordinary { return None; }/' "$tmp/src/lib.rt"
+grep -q 'if !ordinary { return None; }' "$tmp/src/lib.rt"
+reject pool_step

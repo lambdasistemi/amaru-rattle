@@ -6,7 +6,7 @@
     flake = false;
   };
 
-  outputs = { rattle, model, ... }:
+  outputs = { self, rattle, model, ... }:
     let
       system = "x86_64-linux";
       pkgs = import rattle.inputs.nixpkgs {
@@ -29,20 +29,33 @@
         install -Dm755 ${tools.prebuilt}/bin/rattle "$out/rattle/build/rattle"
       '';
     in {
-      packages.${system}.default = pkgs.writeShellApplication {
-        name = "verify";
-        runtimeInputs = [
-          tools.lean tools.translator tools.antt-core tools.antt tools.prebuilt rust
-        ] ++ (with pkgs; [
-          bash coreutils gnused gnugrep diffutils gawk findutils git jq
-          stdenv.cc bazel_9 python3 shellcheck
-        ]);
-        text = ''
-          export AMARU_SOURCES=${amaru}
-          export CARDANO_LEAN=${model}
-          export RATTLE_ROOT=${toolchain}
-          exec bash checks/verify.sh "$@"
-        '';
+      packages.${system} = {
+        compile-observer = pkgs.writeShellApplication {
+          name = "compile-observer";
+          runtimeInputs = [ tools.prebuilt pkgs.bash pkgs.coreutils pkgs.stdenv.cc ];
+          text = ''
+            if [[ $# != 2 ]]; then
+              echo "Usage: compile-observer <observer.rt> <output>" >&2
+              exit 2
+            fi
+            exec bash ${self}/checks/sample.sh ${toolchain} "$2" "$1"
+          '';
+        };
+        default = pkgs.writeShellApplication {
+          name = "verify";
+          runtimeInputs = [
+            tools.lean tools.translator tools.antt-core tools.antt tools.prebuilt rust
+          ] ++ (with pkgs; [
+            bash coreutils gnused gnugrep diffutils gawk findutils git jq
+            stdenv.cc bazel_9 python3 shellcheck
+          ]);
+          text = ''
+            export AMARU_SOURCES=${amaru}
+            export CARDANO_LEAN=${model}
+            export RATTLE_ROOT=${toolchain}
+            exec bash checks/verify.sh "$@"
+          '';
+        };
       };
     };
 }

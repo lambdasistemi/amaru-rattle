@@ -347,3 +347,51 @@ pub fn balance(coins: &[u64]) -> u128
     }
     total
 }
+
+// Two adjacent explicit stake edits with no intervening rewards.
+// The later price is irrelevant to the recorded refund.
+#[total]
+pub fn close_fresh(present: bool, price: u64, deposit: u64, refund: u64) -> bool
+    ensures { result ≡ specs.close_fresh present price deposit refund }
+{
+    retire(register(present, price, deposit), 0, refund)
+}
+
+// Pool registration. The caller has already checked the certificate.
+#[total]
+pub fn pool_charge(known: bool, local: bool, price: u64) -> u64
+    ensures { result ≡ specs.pool_charge known local price }
+{
+    if local { return 0; }
+    if known { return 0; }
+    price
+}
+
+// A successful registration keeps any existing recorded deposit.
+#[total]
+pub fn pool_holding(old: Option<u64>, price: u64) -> u64
+    ensures { result ≡ specs.pool_holding old price }
+{
+    match old {
+        Some(amount) => amount,
+        None => price,
+    }
+}
+
+// Candidate balance for proposal deposits before the settlement branch.
+#[total]
+pub fn proposal_charge(price: u64, count: u64) -> u128
+    ensures { result ≡ specs.proposal_charge price count }
+{
+    (price as u128) * (count as u128)
+}
+
+// Observe the held pool deposit after a successful projected transaction.
+#[total]
+pub fn pool_step(prior: Option<u64>, ordinary: bool, registered: bool, price: u64) -> Option<u64>
+    ensures { result ≡ specs.pool_step prior ordinary registered price }
+{
+    if !ordinary { return prior; }
+    if !registered { return prior; }
+    Some(pool_holding(prior, price))
+}

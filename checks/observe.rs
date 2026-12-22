@@ -40,6 +40,8 @@ enum Outcome {
 }
 
 mod accounts;
+mod pools;
+mod proposal_adapter;
 mod witness;
 mod outputs;
 mod resources;
@@ -56,6 +58,8 @@ fn main() {
     input_domain::observe();
     input_domain::funding();
     ledger_adapter::observe();
+    proposal_adapter::observe();
+    pools::observe();
     accounts::observe();
     collateral::observe();
     fees_adapter::observe_fees();

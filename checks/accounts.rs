@@ -153,6 +153,27 @@ fn fixture(view: u8, deposit: u64, rewards: u64) -> DefaultValidationContext {
 
 pub fn observe() {
     let amounts = [0, 1, 2, 42, u64::MAX - 1, u64::MAX];
+    for live in [false, true] {
+        for p in amounts {
+            for d in amounts {
+                for q in amounts {
+                    for r in amounts {
+                        let mut ctx = fixture(u8::from(live), 42, 0);
+                        let params = |price| Parameters { stake_credential_deposit: price };
+                        let accepted = apply(&mut ctx, &params(p), Certificate::Reg(KEY, d)).is_ok()
+                            && apply(&mut ctx, &params(q), Certificate::UnReg(KEY, r)).is_ok();
+                        if accepted {
+                            assert_eq!(AccountsSlice::lookup(&ctx, &KEY), None);
+                            assert_eq!(ctx.produced, [d]);
+                            assert_eq!(ctx.consumed, [r]);
+                        }
+                        assert_eq!(super::pure::close_fresh(live, p, d, r), accepted);
+                        println!("close {live} {p} {d} {q} {r} {accepted}");
+                    }
+                }
+            }
+        }
+    }
     for view in 0..6 {
         for p in amounts {
             let params = Parameters { stake_credential_deposit: p };

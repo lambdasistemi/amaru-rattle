@@ -1,3 +1,8 @@
+import BatchLinks
+import ProposalDeposits
+import PoolDeposits
+import CardanoAccounting
+import StakeSequence
 import SequenceLinks
 import CardanoSequence
 import CardanoConservation
@@ -165,3 +170,49 @@ import AmaruInterval
 #print axioms NodeSpec.Conservation.Represents.fresh
 #print axioms SequenceLinks.lookup_after
 #print axioms SequenceLinks.stops
+#print axioms NodeSpec.Accounting.fee_step
+#print axioms NodeSpec.Accounting.fees
+#print axioms NodeSpec.Accounting.rejected
+#print axioms NodeSpec.Accounting.conserved
+#print axioms StakeSequence.close_iff
+#print axioms StakeSequence.later_price
+#print axioms StakeSequence.charge_refund
+#print axioms StakeSequence.settled
+#print axioms NodeSpec.Conservation.branches
+#print axioms NodeSpec.DepositUpdate.certs_append
+#print axioms NodeSpec.DepositUpdate.proposal_at
+#print axioms NodeSpec.DepositUpdate.pool_at
+#print axioms NodeSpec.DepositUpdate.pool_certs
+#print axioms NodeSpec.DepositUpdate.pool_update
+#print axioms NodeSpec.DepositUpdate.pool_retained
+#print axioms NodeSpec.DepositUpdate.remove_add
+#print axioms NodeSpec.DepositUpdate.step_iff
+#print axioms NodeSpec.DepositUpdate.committed
+#print axioms PoolDeposits.delta
+#print axioms PoolDeposits.repeated
+#print axioms PoolDeposits.selected
+#print axioms PoolDeposits.charged
+#print axioms PoolDeposits.after_step
+#print axioms NodeSpec.DepositUpdate.pool_charge
+#print axioms NodeSpec.DepositUpdate.proposal_update
+#print axioms ProposalDeposits.candidate
+#print axioms ProposalDeposits.unchanged
+#print axioms ProposalDeposits.applied
+#print axioms NodeSpec.Batch.length
+#print axioms NodeSpec.Batch.withdrawals
+#print axioms NodeSpec.Batch.pool_fold
+#print axioms NodeSpec.Batch.next_book
+#print axioms NodeSpec.Batch.prepared
+#print axioms NodeSpec.Batch.append
+#print axioms NodeSpec.Batch.final_book
+#print axioms NodeSpec.Batch.pool_at
+#print axioms NodeSpec.Batch.fees
+#print axioms NodeSpec.Batch.rejected
+#print axioms NodeSpec.Batch.conserved
+#print axioms BatchLinks.one
+#print axioms BatchLinks.cell
+#print axioms BatchLinks.earliest
+#print axioms BatchLinks.final_cell
+#print axioms BatchLinks.receipt_sum
+#print axioms BatchLinks.sequence_charges
+#print axioms BatchLinks.batch_charges

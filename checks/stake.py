@@ -39,3 +39,17 @@ reset = (dst / "resettable.rs").read_text()
 if reset.count(", serde::Serialize, serde::Deserialize") != 1:
     raise ValueError("review Resettable derives")
 (dst / "binding.rs").write_text(reset.replace(", serde::Serialize, serde::Deserialize", ""))
+
+# Compare explicit pool registration with its independent balance-only arm.
+source = (dst / "certificates.rs").read_text()
+count = one(source, r"^fn count_lovelace_one<C>.*?^}")
+for name, text, prefix in [("pool_action", certs, "Certificate::"), ("pool_count", count, "")]:
+    arm = one(text, rf"^        {prefix}PoolRegistration\(params\) => \{{\n.*?^        \}}")
+    (dst / f"{name}.rs").write_text("match certificate {\n" + arm + "\n}\n")
+(dst / "pool_context.rs").write_text(
+    one(source, r"^const MAX_POOL_METADATA_HASH_SIZE: usize = \d+;$") + "\n" +
+    one(validation, r"^impl PoolsSlice for DefaultValidationContext \{.*?^\}") + "\n")
+
+proposals = (dst / "proposals.rs").read_text()
+invalid = one(proposals, r"^pub\(crate\) fn when_invalid<C>\(.*?^}")
+(dst / "proposal_body.rs").write_text(invalid + "\n")

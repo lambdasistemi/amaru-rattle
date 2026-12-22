@@ -64,6 +64,10 @@
     "outputs_source.rs": {
       "path": "amaru-ledger/src/rules/transaction/phase_one/outputs.rs",
       "hash": "sha256-78uKBoQ3j4egFcwYYMAVJjddlYxSnYt8u+bqIaXnuKA="
+    },
+    "proposals.rs": {
+      "path": "amaru-ledger/src/rules/transaction/phase_one/proposals.rs",
+      "hash": "sha256-vpAomL0bT5CYZx9o5Ey1YkETbHBPyWWsmNeKP9xmdVU="
     }
   }
 }

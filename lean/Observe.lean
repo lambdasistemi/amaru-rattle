@@ -1,3 +1,7 @@
+import BatchLinks
+import ProposalDeposits
+import PoolDeposits
+import StakeSequence
 import FundingLinks
 import TransitionLinks
 import LedgerLinks
@@ -17,6 +21,56 @@ open NodeSpec.AmaruInterval
 open NodeSpec.Stake
 
 private def observeStake (amounts : List Nat) : IO Unit := do
+  for price in [0, 1, 2, 42, 100000000000, 18446744073709551615] do
+    for n in [0, 1, 2, 3, 7, 23, 24, 64] do
+      if price * n ≤ 18446744073709551615 then
+        let pp : NodeSpec.DepositUpdate.Prices := ⟨7, 13, price⟩
+        let body : NodeSpec.DepositUpdate.Body := ⟨4, n, [.regPool 4]⟩
+        let old : NodeSpec.DepositUpdate.Book := fun _ => none
+        let updated := NodeSpec.DepositUpdate.update pp body old
+        let due := ProposalDeposits.increase old updated 4 n
+        for supplied in [false, true] do
+          if supplied || n == 0 then IO.println s!"proposals {price} {n} {supplied} {due}"
+  IO.println s!"wideproposals {18446744073709551615 * 18446744073709551615}"
+  for prior in [none, some 0, some 42] do
+    for p in [0, 5, 9] do
+      for q in [0, 5, 9] do
+        for a in [:4] do
+          for b in [:4] do
+            let showOpt := fun (x : Option Nat) => (x.map toString).getD "-"
+            let next := fun (old : Option Nat) (tag price : Nat) =>
+              let book : NodeSpec.DepositUpdate.Book := fun _ => old
+              let certs := if tag % 2 == 1 then [NodeSpec.DepositUpdate.Certificate.regPool 7] else []
+              if tag >= 2 then
+                NodeSpec.DepositUpdate.update ⟨0, price, 0⟩ ⟨4, 0, certs⟩ book (.pool 7)
+              else old
+            let first := next prior a p
+            let last := next first b q
+            IO.println s!"poolsteps {showOpt prior} {p} {q} {a} {b} {showOpt first} {showOpt last}"
+  for view in [:4] do
+    for old in amounts do
+      for price in [0, 1, 2, 42, 500000000, 9223372036854775807] do
+        let prior := match view with
+          | 0 => none
+          | 3 => some price
+          | _ => some old
+        let pp : NodeSpec.DepositUpdate.Prices := ⟨0, price, 0⟩
+        let held := NodeSpec.DepositUpdate.certs pp (.pool 7) [.regPool 7, .regPool 7] prior
+        let some held := held | throw <| IO.userError "missing pool deposit"
+        let due := PoolDeposits.charge (view == 1 || view == 2) (view == 3) price
+        unless prior.getD 0 + due == held do throw <| IO.userError "incorrect pool charge"
+        IO.println s!"pool {view} {old} {price} {due} {held}"
+  for live in [false, true] do
+    let a : Option Account := if live then some ⟨42, 0, some .abstain⟩ else none
+    for p in amounts do
+      for d in amounts do
+        for q in amounts do
+          for r in amounts do
+            let ok := match StakeSequence.close a p d q r with
+              | some none => true
+              | none => false
+              | _ => panic! "retirement left an account"
+            IO.println s!"close {live} {p} {d} {q} {r} {ok}"
   for view in [:6] do
     for p in amounts do
       for stored in amounts do

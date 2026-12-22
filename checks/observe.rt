@@ -219,6 +219,53 @@ fn main() {
             }
         }
     }
+    for price in [0u64, 1, 2, 42, 100000000000, 18446744073709551615] {
+        for n in [0u64, 1, 2, 3, 7, 23, 24, 64] {
+            if price != 18446744073709551615 || n <= 1 {
+                for supplied in [false, true] {
+                    if supplied || n == 0 {
+                        println!("proposals {} {} {} {}", price, n, supplied, preflight::proposal_charge(price, n));
+                    }
+                }
+            }
+        }
+    }
+    println!("wideproposals {}", preflight::proposal_charge(18446744073709551615, 18446744073709551615));
+    for prior in [None, Some(0u64), Some(42)] {
+        for p in [0u64, 5, 9] {
+            for q in [0u64, 5, 9] {
+                for a in 0u64..4 {
+                    for b in 0u64..4 {
+                        let first = preflight::pool_step(prior, a >= 2, a % 2 == 1, p);
+                        let last = preflight::pool_step(first, b >= 2, b % 2 == 1, q);
+                        println!("poolsteps {:?} {} {} {} {} {:?} {:?}", prior, p, q, a, b, first, last);
+                    }
+                }
+            }
+        }
+    }
+    for view in 0u64..4 {
+        for old in locks {
+            for price in [0u64, 1, 2, 42, 500000000, 9223372036854775807] {
+                let known = view == 1 || view == 2;
+                let local = view == 3;
+                let prior = if known { Some(old) } else if local { Some(price) } else { None };
+                println!("pool {} {} {} {} {}", view, old, price, preflight::pool_charge(known, local, price),
+                         preflight::pool_holding(prior, price));
+            }
+        }
+    }
+    for live in [false, true] {
+        for p in locks {
+            for d in locks {
+                for q in locks {
+                    for r in locks {
+                        println!("close {} {} {} {} {} {}", live, p, d, q, r, preflight::close_fresh(live, p, d, r));
+                    }
+                }
+            }
+        }
+    }
     // 0 absent, 1 base, 2 removed, 3 new, 4 withdrawn, 5 rebound.
     for view in [0u8, 1, 2, 3, 4, 5] {
         let present = view != 0 && view != 2;

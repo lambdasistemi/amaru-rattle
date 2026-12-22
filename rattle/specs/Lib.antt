@@ -149,3 +149,23 @@ post_entry path old spent collateral outputs returned =
 abbrev pub balance : List ℕ → ℕ
 balance [] = 0
 balance (x ∷ xs) = x + balance xs
+
+abbrev pub close_fresh : Bool → ℕ → ℕ → ℕ → Bool
+close_fresh live price paid requested = retire (register live price paid) 0 requested
+
+abbrev pub pool_charge : Bool → Bool → ℕ → ℕ
+pool_charge true _ _ = 0
+pool_charge false true _ = 0
+pool_charge false false p = p
+
+abbrev pub pool_holding : Option ℕ → ℕ → ℕ
+pool_holding None p = p
+pool_holding (Some amount) _ = amount
+
+abbrev pub proposal_charge : ℕ → ℕ → ℕ
+proposal_charge price count = price * count
+
+abbrev pub pool_step : Option ℕ → Bool → Bool → ℕ → Option ℕ
+pool_step prior false _ _ = prior
+pool_step prior true false _ = prior
+pool_step prior true true price = Some (pool_holding prior price)

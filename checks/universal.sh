@@ -12,10 +12,10 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
-echo '232433ae013da46e1ea47c5c28c349070b027aea0ed15b5d71529692a9c48588  rattle/src/lib.rt' | sha256sum -c -
+echo '0b31f962a4582a00fba08a639c799411d283b1e3124b798b5084eae539781dc0  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt,proofs/Invariants.antt} \
     Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
-(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoTreasury,CardanoResources,CardanoInputs,CardanoUTXO,CardanoAddresses,CardanoValue,CardanoScripts,CardanoMap,CardanoTransition,CardanoResolution,CardanoAligned,CardanoFunding,CardanoDeposits,CardanoSequence,CardanoConservation}.lean) > "$out/model.sha256"
+(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoTreasury,CardanoResources,CardanoInputs,CardanoUTXO,CardanoAddresses,CardanoValue,CardanoScripts,CardanoMap,CardanoTransition,CardanoResolution,CardanoAligned,CardanoFunding,CardanoDeposits,CardanoSequence,CardanoConservation,CardanoAccounting,CardanoDepositUpdate,CardanoBatch}.lean) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
 
@@ -28,55 +28,8 @@ printf 'pub mod Contract\npub mod Proof\n' > "$out/bridge/src/Lib.antt"
 cp rattle/specs/Lib.antt "$out/bridge/src/Contract.antt"
 cp Bridge.antt "$out/bridge/src/Proof.antt"
 ANTT_CACHE_DIR="$out/cache" antt check -j 6 "$out/bridge/src" 2>&1 | tee "$out/bridge.log"
-claims=(ledger.Proof.{preflight-agrees,interval-agrees,includes-iff,start-agrees,expire-agrees,register-agrees,retire-agrees,delegate-agrees,join-vote-agrees}
-        ledger.Proof.{minimum-agrees,covered-agrees,covered-iff,collateral-agrees}
-        ml.CardanoCollateral.{minimum_iff,minimum_tight,charge_iff} ml.AmaruCollateral.assess_iff
-        ledger.Proof.{size-fee-agrees,pays-size-fee-iff,fees-agree}
-        ml.CardanoFees.{NodeSpec-Fees-check_iff,empty_iff,nonempty_iff,linear_iff} ml.AmaruFees.validate_iff
-        ledger.Proof.{successes-agree,signature-agrees,every-agrees,any-agrees,at-least-agrees}
-        ml.NativeChildren.{successes-eq,every-eq,one-eq,threshold_eq}
-        ledger.Proof.{native-ok-agrees,available-agrees,allowed-agrees,witness-agrees}
-        ml.WitnessChecks.{first_iff,invalid_iff,missing_iff,extra_iff}
-        ledger.Proof.{output-minimum-agrees,output-code-agrees,preflight-conway-iff}
-        ml.PreflightLinks.code-zero_iff ml.CardanoPreflight.{Preflight-check_iff,Preflight-size_ok_iff,Preflight-network_ok_iff}
-        ml.CardanoMinCoin.{coin_iff,tight,below,zero-price,minimum-size_mono,minimum-price_mono,NodeSpec-MinCoin-check_iff}
-        ml.CardanoOutputs.{NodeSpec-Outputs-check_iff,check_all_iff}
-        ml.OutputChecks.{output_iff,insufficient_iff,too_large_iff,batch_iff,all-outputs_iff}
-        ledger.Proof.{treasury-agrees,resources-agree}
-        ml.ResourceLinks.{treasury_iff,resources_iff}
-        ml.CardanoResources.{ref_ok_iff,units_ok_iff,NodeSpec-Resources-check_iff,relax,at_limit}
-        ml.CardanoTreasury.{NodeSpec-Treasury-check_iff,zero_iff,omitted}
-        ledger.Proof.{input-guard-agrees,resolved-agrees}
-        ml.ResolvedInputs.{guard_iff,resolved_iff}
-        ml.UTXOLinks.{inputs_iff,fee_iff,run_iff,conditions_iff}
-        ml.CardanoInputs.{distinct_count-eq,distinct_count_congr,NodeSpec-Inputs-check_iff}
-        ml.CardanoUTXO.NodeSpec-UTXO-check_iff
-        ledger.Proof.{address-agrees,ready-agrees,post-path-agrees}
-        ml.LedgerDecision.{ordinary_iff,collateral_iff,LedgerDecision-refusal_iff}
-        ml.LedgerLinks.{address_iff,addresses_iff,ready_iff,select-eq,post_iff}
-        ml.CardanoAddresses.{valid_iff,NodeSpec-Addresses-check_iff,combined_iff}
-        ml.CardanoValue.{upper_mapped,failed_conversion,NodeSpec-Value-check_iff,all_iff}
-        ml.CardanoScripts.{NodeSpec-Scripts-step_iff,NodeSpec-Scripts-unique}
-        ledger.Proof.{update-entry-agrees,post-entry-agrees}
-        ml.TransitionLinks.{update-eq,TransitionLinks-lookup-eq,transition_eq,resolved-eq,resolved-lookup}
-        ml.CardanoMap.{entry_iff,preserved,removed,absent,none_iff,NodeSpec-Map-step_iff,NodeSpec-Map-target,NodeSpec-Map-deterministic}
-        ml.CardanoTransition.{NodeSpec-Transition-step_iff,NodeSpec-Transition-deterministic}
-        ml.CardanoResolution.{found_iff,NodeSpec-Resolution-step_iff,agrees}
-        ledger.Proof.{post-state-agrees,aligned-lookup-agrees}
-        ml.AlignedLinks.{state_eq,AlignedLinks-lookup-eq}
-        ml.CardanoAligned.{generated_iff,returned_iff,ordinary_at,return_alignment,withdrawal_at,NodeSpec-Aligned-totals,NodeSpec-Aligned-step_iff}
-        ledger.Proof.{balance-agrees,spending-agrees,collateral-inputs-agree}
-        ml.FundingLinks.{coin-balance,spending_total,collateral_total,key_locks,FundingLinks-lookup-eq}
-        ml.CardanoInputs.distinct_keys
-        ml.CardanoFunding.{entries_iff,distinct,balance-eq,locks_iff,NodeSpec-Funding-totals,NodeSpec-Funding-step_iff}
-        ml.CardanoFunding.reorder
-        ml.CardanoDeposits.{accounting,NodeSpec-Deposits-step_iff,committed}
-        ml.CardanoSequence.{append,split_iff,resolves}
-        ml.CardanoConservation.{generated-balance,return_balance,NodeSpec-Conservation-update,covered,NodeSpec-Conservation-ordinary,NodeSpec-Conservation-collateral}
-        ml.SequenceLinks.{lookup_after,stops}
-        ledger.Proof.prefix-lookup-agrees
-        ml.TimeLeaves.{start_iff,expire_iff}
-        ml.CardanoStake.{register_iff,retire_iff,edit-price,delegate_iff,join_vote_iff})
+python3 checks/claims.py --names > "$out/claims"
+mapfile -t claims < "$out/claims"
 show=()
 for name in "${claims[@]}"; do show+=(--show "$name"); done
 antt-core --kernel both -j 6 --allow-native-ext nat \
@@ -96,6 +49,7 @@ for claim in "${claims[@]}"; do
     echo "$theorem"
     tail -1 "$out/$theorem.txt"
 done
+python3 checks/claims.py "$out"
 cmp rattle/specs/Lib.antt "$out/bridge/src/Contract.antt"
 cmp Bridge.antt "$out/bridge/src/Proof.antt"
 sha256sum --quiet -c "$out/sources.sha256"
@@ -338,3 +292,9 @@ reject_claim aligned-lookup-agrees '/^pub aligned-lookup-agrees :/,/^aligned-loo
 reject_claim spending-agrees '/^pub spending-agrees :/,/^spending-agrees V /s/p.resolved.spending/p.resolved.collateral/'
 reject_claim collateral-inputs-agree '/^pub collateral-inputs-agree :/,/^collateral-inputs-agree V /s/p.resolved.collateral/p.resolved.spending/'
 reject_claim prefix-lookup-agrees '/^pub prefix-lookup-agrees :/,/^prefix-lookup-agrees V /s/mark (mid.utxo k)/mark (pre.utxo k)/'
+reject_claim close-fresh-agrees '/^pub close-fresh-agrees :/,/^close-fresh-agrees a /s/close-edit (encode a) p d q r/close-edit (encode a) p d q q/'
+reject_claim pool-update-agrees '/^pub pool-update-agrees :/,/^pool-update-agrees pp /s/pp.pool)/pp.key)/'
+reject_claim proposal-charge-agrees '/^pub proposal-charge-agrees :/,/^proposal-charge-agrees pp /s/proposal_charge pp.proposal/proposal_charge pp.pool/'
+reject_claim batch-update-agrees '/^pub batch-update-agrees :/,/^batch-update-agrees V /s/x.projection.declared/true/'
+reject_claim sequence-receipt-agrees '/^pub sequence-receipt-agrees :/,/^sequence-receipt-agrees V /s/Nat-sub post.fees pre.fees/post.fees/'
+reject_claim batch-receipt-agrees '/^pub batch-receipt-agrees :/,/^batch-receipt-agrees V /s/Nat-sub post.fees pre.fees/Nat-sub pre.fees post.fees/'

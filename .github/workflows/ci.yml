@@ -29,6 +29,11 @@ jobs:
           persist-credentials: false
       - name: Build the pinned verifier
         run: nix build --no-update-lock-file --no-link --print-out-paths
+      - name: Compile a local observer against the pinned library
+        run: |
+          set -euo pipefail
+          nix run --no-update-lock-file .#compile-observer -- examples/deposits.rt "$RUNNER_TEMP/deposits"
+          test "$("$RUNNER_TEMP/deposits")" = 'Some(9) Some(9) 21'
   verify:
     name: Universal correspondence
     needs: build-gate
@@ -39,7 +44,7 @@ jobs:
         with:
           path: source
           persist-credentials: false
-      - name: Verify the contracts, compare the pinned Rust functions and run all forty-two controls
+      - name: Verify the contracts, compare the pinned Rust functions and run all fifty-three controls
         run: |
           set -euo pipefail
           nix run --no-update-lock-file .
@@ -48,56 +53,21 @@ jobs:
         run: |
           set -euo pipefail
           mkdir evidence
-          cp .work/proofs.*/{preflight-agrees,interval-agrees,includes-iff,start-agrees,expire-agrees}.txt evidence/
-          cp .work/proofs.*/{register-agrees,retire-agrees,register_iff,retire_iff,edit-price}.txt evidence/
-          cp .work/proofs.*/{delegate-agrees,join-vote-agrees,delegate_iff,join_vote_iff}.txt evidence/
-          cp .work/proofs.*/{minimum-agrees,covered-agrees,covered-iff,collateral-agrees}.txt evidence/
-          cp .work/proofs.*/{minimum_iff,minimum_tight,charge_iff,assess_iff}.txt evidence/
-          cp .work/proofs.*/{size-fee-agrees,pays-size-fee-iff,fees-agree,validate_iff}.txt evidence/
-          cp .work/proofs.*/{NodeSpec-Fees-check_iff,empty_iff,nonempty_iff,linear_iff}.txt evidence/
-          cp .work/proofs.*/{successes-agree,signature-agrees,every-agrees,any-agrees,at-least-agrees}.txt evidence/
-          cp .work/proofs.*/{successes-eq,every-eq,one-eq,threshold_eq}.txt evidence/
-          cp .work/proofs.*/{native-ok-agrees,available-agrees,allowed-agrees,witness-agrees}.txt evidence/
-          cp .work/proofs.*/{first_iff,invalid_iff,missing_iff,extra_iff}.txt evidence/
-          cp .work/proofs.*/{output-minimum-agrees,output-code-agrees,preflight-conway-iff,code-zero_iff}.txt evidence/
-          cp .work/proofs.*/{Preflight-check_iff,Preflight-size_ok_iff,Preflight-network_ok_iff}.txt evidence/
-          cp .work/proofs.*/{coin_iff,tight,below,zero-price,minimum-size_mono,minimum-price_mono,NodeSpec-MinCoin-check_iff}.txt evidence/
-          cp .work/proofs.*/{NodeSpec-Outputs-check_iff,check_all_iff}.txt evidence/
-          cp .work/proofs.*/{output_iff,insufficient_iff,too_large_iff,batch_iff,all-outputs_iff}.txt evidence/
-          cp .work/proofs.*/{treasury-agrees,resources-agree,treasury_iff,resources_iff}.txt evidence/
-          cp .work/proofs.*/{ref_ok_iff,units_ok_iff,NodeSpec-Resources-check_iff,relax,at_limit}.txt evidence/
-          cp .work/proofs.*/{NodeSpec-Treasury-check_iff,zero_iff,omitted}.txt evidence/
-          cp .work/proofs.*/{input-guard-agrees,resolved-agrees,guard_iff,resolved_iff}.txt evidence/
-          cp .work/proofs.*/{inputs_iff,fee_iff,run_iff,conditions_iff}.txt evidence/
-          cp .work/proofs.*/{distinct_count-eq,distinct_count_congr,NodeSpec-Inputs-check_iff,NodeSpec-UTXO-check_iff}.txt evidence/
-          cp .work/proofs.*/{address-agrees,ready-agrees,post-path-agrees}.txt evidence/
-          cp .work/proofs.*/{ordinary_iff,collateral_iff,LedgerDecision-refusal_iff}.txt evidence/
-          cp .work/proofs.*/{address_iff,addresses_iff,ready_iff,select-eq,post_iff}.txt evidence/
-          cp .work/proofs.*/{valid_iff,NodeSpec-Addresses-check_iff,combined_iff}.txt evidence/
-          cp .work/proofs.*/{upper_mapped,failed_conversion,NodeSpec-Value-check_iff,all_iff}.txt evidence/
-          cp .work/proofs.*/{NodeSpec-Scripts-step_iff,NodeSpec-Scripts-unique}.txt evidence/
-          cp .work/proofs.*/{update-entry-agrees,post-entry-agrees}.txt evidence/
-          cp .work/proofs.*/{update-eq,TransitionLinks-lookup-eq,transition_eq,resolved-eq,resolved-lookup}.txt evidence/
-          cp .work/proofs.*/{entry_iff,preserved,removed,absent,none_iff}.txt evidence/
-          cp .work/proofs.*/{NodeSpec-Map-step_iff,NodeSpec-Map-target,NodeSpec-Map-deterministic}.txt evidence/
-          cp .work/proofs.*/{NodeSpec-Transition-step_iff,NodeSpec-Transition-deterministic}.txt evidence/
-          cp .work/proofs.*/{found_iff,NodeSpec-Resolution-step_iff,agrees}.txt evidence/
-          cp .work/proofs.*/{post-state-agrees,aligned-lookup-agrees,state_eq,AlignedLinks-lookup-eq}.txt evidence/
-          cp .work/proofs.*/{generated_iff,returned_iff,ordinary_at,return_alignment,withdrawal_at,NodeSpec-Aligned-totals,NodeSpec-Aligned-step_iff}.txt evidence/
-          cp .work/proofs.*/{balance-agrees,spending-agrees,collateral-inputs-agree}.txt evidence/
-          cp .work/proofs.*/{coin-balance,spending_total,collateral_total,key_locks,FundingLinks-lookup-eq}.txt evidence/
-          cp .work/proofs.*/{distinct_keys,entries_iff,distinct,balance-eq,locks_iff,NodeSpec-Funding-totals,NodeSpec-Funding-step_iff}.txt evidence/
-          cp .work/proofs.*/{reorder,accounting,NodeSpec-Deposits-step_iff,committed,append}.txt evidence/
-          cp .work/proofs.*/{split_iff,resolves,generated-balance,return_balance,NodeSpec-Conservation-update}.txt evidence/
-          cp .work/proofs.*/{covered,NodeSpec-Conservation-ordinary,NodeSpec-Conservation-collateral,lookup_after,stops,prefix-lookup-agrees}.txt evidence/
-          cp .work/proofs.*/{start_iff,expire_iff,observations,controls}.txt evidence/
+          runs=(.work/proofs.*)
+          test "${#runs[@]}" -eq 1
+          dir=${runs[0]}
+          python3 checks/claims.py --names > "$dir/expected"
+          while read -r claim; do
+            cp "$dir/${claim##*.}.txt" evidence/
+          done < "$dir/expected"
+          cp "$dir"/{observations,controls}.txt evidence/
           cp .work/proofs.*/model.sha256 checks/axioms.txt flake.lock evidence/
           git rev-parse HEAD > evidence/commit.txt
           cp .work/proofs.*/sources.sha256 pins/* evidence/
           {
             echo '## Preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, settlement, lookups, funding, sequences, conservation, stake edits, collateral and fees'
-            echo 'Both AnTT kernels checked 43 bridge statements and 133 translated Lean theorems.'
-            echo 'Rust was sampled on 1,344 input balance cases, 18,816 preflight cases, 588 time decisions, 34,992 stake decisions, 16,464 collateral checks, 43,224 fee comparisons, 1,397 native-script rows, 8,192 witness rows, 4,096 output rows, 294 treasury cases, 729 resource cases and 768 input cases. The adapter has 240 combined cases, 232 address, readiness and settlement cases and 1,280 map queries. Whole-node equivalence remains open.'
+            python3 checks/claims.py evidence
+            echo 'Rust was sampled on 1,344 input balance cases, 18,816 preflight cases, 588 time decisions, 34,992 stake decisions, 2,592 stake edit pairs, 144 pool registration pairs, 48 proposal charges, 432 pool trajectories, 16,464 collateral checks, 43,224 fee comparisons, 1,397 native-script rows, 8,192 witness rows, 4,096 output rows, 294 treasury cases, 729 resource cases and 768 input cases. The adapter has 240 combined cases, 232 address, readiness and settlement cases and 1,280 map queries. Whole-node equivalence remains open.'
             for file in evidence/*.txt; do
               echo '~~~'
               cat "$file"

@@ -14,7 +14,7 @@ cleanup() {
     rm -r "$tmp"
 }
 trap cleanup EXIT
-cp "$1"/{kernel,ledger,phase,native,certificates,validation,diff_bind,resettable,fees,price,scripts,native_scripts,inherent_value,inputs,treasury,outputs_source}.rs "$tmp/"
+cp "$1"/{kernel,ledger,phase,native,certificates,validation,diff_bind,resettable,fees,price,scripts,native_scripts,inherent_value,inputs,treasury,outputs_source,proposals}.rs "$tmp/"
 sed -n '/^pub fn execute(/,/^}/p' "$tmp/ledger.rs" > "$tmp/interval.rs"
 sed -n '/^fn fail_on_tx_size_too_large(/,/^}/p; /^fn fail_on_network_mismatch(/,/^}/p' "$tmp/phase.rs" > "$tmp/guards.rs"
 # Confirm both valid and invalid transactions have the same ordering.
@@ -63,7 +63,7 @@ cmp "$tmp/when_valid.block" "$tmp/when_invalid.block"
     echo '    Ok(())'
     echo '}'
 } > "$tmp/balance_body.rs"
-cp checks/{observe,accounts,collateral,fees_adapter,witness,outputs,resources,input_domain,ledger_adapter}.rs "$tmp/"
+cp checks/{observe,accounts,pools,proposal_adapter,collateral,fees_adapter,witness,outputs,resources,input_domain,ledger_adapter}.rs "$tmp/"
 rustc --edition 2024 -A dead_code -A private_interfaces "$tmp/observe.rs" -o "$tmp/observe"
 "$tmp/observe" > "$tmp/rust"
 checks/model.sh "$tmp/project"
@@ -75,7 +75,7 @@ cmp "$tmp/rust" "$tmp/lean"
 "$tmp/sample" | sed -E 's/Some\(([^)]*)\)/\1/g; s/None/-/g' > "$tmp/rattle"
 cmp "$tmp/rattle" "$tmp/lean"
 python3 checks/counts.py "$tmp/lean" | tee "$(dirname "$results")/observations.txt"
-lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks CardanoResources CardanoTreasury ResourceLinks ResolvedInputs CardanoInputs CardanoUTXO UTXOLinks CardanoAddresses CardanoValue CardanoScripts LedgerDecision LedgerLinks CardanoMap CardanoTransition CardanoResolution MapDecision TransitionLinks CardanoAligned AlignedLinks CardanoFunding FundingLinks CardanoDeposits CardanoSequence CardanoConservation SequenceLinks
+lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks CardanoResources CardanoTreasury ResourceLinks ResolvedInputs CardanoInputs CardanoUTXO UTXOLinks CardanoAddresses CardanoValue CardanoScripts LedgerDecision LedgerLinks CardanoMap CardanoTransition CardanoResolution MapDecision TransitionLinks CardanoAligned AlignedLinks CardanoFunding FundingLinks CardanoDeposits CardanoSequence CardanoConservation SequenceLinks CardanoAccounting StakeSequence CardanoDepositUpdate PoolDeposits ProposalDeposits CardanoBatch BatchLinks
 manifest="$PWD/pins/translation.sha256"
 (cd "$results/tree/src" && sha256sum --check "$manifest")
 for theorem in includes_eq accepts_iff refusal_iff preflight_iff first_error; do
@@ -134,4 +134,16 @@ for theorem in coin_balance spending_total collateral_total key_locks lookup_eq;
 done
 for theorem in lookup_after stops; do
   grep -Fq "\"lean\":\"SequenceLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/SequenceLinks.jsonl"
+done
+for theorem in close_iff later_price charge_refund settled; do
+  grep -Fq "\"lean\":\"StakeSequence.$theorem\",\"kind\":\"thm\"" "$results/out/draft/StakeSequence.jsonl"
+done
+for theorem in delta repeated selected charged after_step; do
+  grep -Fq "\"lean\":\"PoolDeposits.$theorem\",\"kind\":\"thm\"" "$results/out/draft/PoolDeposits.jsonl"
+done
+for theorem in candidate unchanged applied; do
+  grep -Fq "\"lean\":\"ProposalDeposits.$theorem\",\"kind\":\"thm\"" "$results/out/draft/ProposalDeposits.jsonl"
+done
+for theorem in one cell earliest final_cell receipt_sum sequence_charges batch_charges; do
+  grep -Fq "\"lean\":\"BatchLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/BatchLinks.jsonl"
 done

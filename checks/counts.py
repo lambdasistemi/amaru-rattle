@@ -68,8 +68,48 @@ outputs = Counter()
 errors = Counter()
 outcomes = Counter()
 prices, payments = Counter(), Counter()
+proposal_rows = {(p, n, b) for p, n, b in product(
+    (0, 1, 2, 42, 100000000000, maximum), (0, 1, 2, 3, 7, 23, 24, 64), bits)
+    if p * n <= maximum and (n == 0 or b == "true")}
+wide_proposal = {maximum**2}
+pool_steps = set(product(("-", "0", "42"), ("0", "5", "9"), ("0", "5", "9"), range(4), range(4)))
+pool_rows = set(product(range(4), map(int, locks), (0, 1, 2, 42, 500000000, 2**63 - 1)))
+close_rows = set(product(bits, locks, locks, locks, locks))
+closed = Counter()
 for line in Path(sys.argv[1]).read_text().splitlines():
     fields = line.split()
+    if fields[0] == "proposals":
+        _, price, n, supplied, due = fields
+        proposal_rows.remove((int(price), int(n), supplied))
+        if int(due) != int(price) * int(n):
+            raise SystemExit(f"Wrong proposal charge {line}")
+        continue
+    if fields[0] == "wideproposals":
+        _, value = fields
+        wide_proposal.remove(int(value))
+        continue
+    if fields[0] == "poolsteps":
+        _, old, p, q, a, b, first, last = fields
+        pool_steps.remove((old, p, q, int(a), int(b)))
+        mid = p if a == "3" and old == "-" else old
+        end = q if b == "3" and mid == "-" else mid
+        if first != mid or last != end:
+            raise SystemExit(f"Wrong pool trajectory {line}")
+        continue
+    if fields[0] == "pool":
+        view, old, price, due, held = map(int, fields[1:])
+        pool_rows.remove((view, old, price))
+        if due != (price if view == 0 else 0) or held != (old if view in (1, 2) else price):
+            raise SystemExit(f"Wrong pool deposit {line}")
+        continue
+    if fields[0] == "close":
+        _, live, p, d, q, r, result = fields
+        close_rows.remove((live, p, d, q, r))
+        wanted = live == "false" and d == p == r
+        if result != str(wanted).lower():
+            raise SystemExit(f"Wrong stake edit sequence {line}")
+        closed[wanted] += 1
+        continue
     if fields[0] == "funding":
         key = tuple(map(int, fields[1:7]))
         if key not in funding:
@@ -320,6 +360,18 @@ print("witness", dict(sorted(errors.items())))
 if native:
     raise SystemExit(f"Missing native example {min(native)}")
 print("native", dict(sorted(outcomes.items())))
+if proposal_rows or wide_proposal:
+    raise SystemExit("Missing proposal charge")
+print("proposal charges", 48, "plus one widened product")
+if pool_steps:
+    raise SystemExit(f"Missing pool trajectory {min(pool_steps)}")
+print("pool trajectories", 432)
+if pool_rows:
+    raise SystemExit(f"Missing pool registration pair {min(pool_rows)}")
+print("pool registration pairs", 144)
+if close_rows:
+    raise SystemExit(f"Missing stake edit sequence {min(close_rows)}")
+print("close", dict(sorted(closed.items())))
 if expected:
     raise SystemExit(f"Missing stake decision {min(expected)}")
 for rule, count in decisions.items():

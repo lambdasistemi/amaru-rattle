@@ -67,6 +67,17 @@ Rattle rejected replacing the sum of input coins with zero.
 Selecting collateral in the spending claim failed spending-agrees.
 Selecting spending inputs in the collateral claim failed collateral-inputs-agree.
 Reading the original UTxO after a successful prefix failed prefix-lookup-agrees.
+Rattle rejected using the registration price in place of the requested refund.
+Replacing the requested refund with the later price failed close-fresh-agrees.
+Rattle rejected charging a pool twice in a local list.
+Rattle rejected overwriting the original pool deposit.
+Substituting the stake key price for the pool price failed pool-update-agrees.
+Rattle rejected adding the proposal count instead of multiplying by it.
+Substituting the pool price in the proposal charge failed proposal-charge-agrees.
+Rattle rejected deleting a pool deposit on collateral settlement.
+Assuming ordinary settlement at every batch step failed batch-update-agrees.
+Counting the opening pot failed sequence-receipt-agrees.
+Reversing the fee difference failed batch-receipt-agrees.
 EOF
 cat "$out/controls.txt"
-echo "Verified preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, post-state, aligned lookups, input balances, sequences, conservation, stake edits, collateral and fees. Evidence in $out"
+echo "Verified preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, post-state, aligned lookups, input balances, sequences, conservation, pool and proposal deposits, batches, stake sequences, stake edits, collateral and fees. Evidence in $out"

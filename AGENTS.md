@@ -24,7 +24,7 @@ with your own suffix. Read the statement and axiom dependencies in each
 1. Locate the Rust rule at the revision in [pins/amaru.json](pins/amaru.json).
    Describe the inputs, assumptions and expected result, including which
    error wins when several guards fail. Give a boundary example.
-2. Keep the model limited to the rule being proved. [CardanoInterval.lean](https://github.com/lambdasistemi/cardano-lean/blob/b2bfa2d9addf8aa861e6289c5c604822ead86ca5/lean/CardanoInterval.lean)
+2. Keep the model limited to the rule being proved. [CardanoInterval.lean](https://github.com/lambdasistemi/cardano-lean/blob/72cc375f0a9d7083323552f618bb4036388f6e00/lean/CardanoInterval.lean)
    defines interval membership. [AmaruInterval.lean](lean/AmaruInterval.lean)
    models the decoded guards and their order. [TimeLinks.lean](lean/TimeLinks.lean)
    relates the translated predicates to the shared native-script model. Preserve existing statements
@@ -88,6 +88,19 @@ For [sequences](M15.md), keep the equality between the prefix result
 and the intermediate state in the statement. Preserve refusal, absence and
 present zero separately. Check each conservation premise against the
 projected data before applying the ordinary or collateral theorem.
+For [stake edit pairs](M16.md), vary the later price independently.
+Stop on rejection. On success check the final account and both balance
+effects. Preserve the two ordinary settlement hypotheses in Lean.
+For [pool registrations](M17.md), check both the local set and the
+executing view. Use distinct prices and zero deposits. Separate observed
+registration charges from the reconstructed deposit balance.
+For [proposal deposits](M18.md), keep candidate and committed amounts
+separate. Exercise absent and empty proposals independently and name
+the range of amounts covered by the native comparison.
+For [receipts](M20.md), keep a nonzero opening pot in the theorem domain.
+For [batches](M19.md), include an earlier collateral settlement followed
+by ordinary registration at another price. Distinguish a missing pool
+from a pool with a zero deposit. Check intermediate and final entries.
 [Stake account edits](M2.md) cross directly, including both levels of
 optional output. [Special votes](M3.md) also require checking the target. Review the extractor and the distinction between failed
 and successful edits whenever an upstream method changes.
@@ -125,12 +138,13 @@ Amaru revision change, follow the [source update procedure](README.md#keep-the-t
 A Lean lemma alone establishes a property of the model. To claim agreement
 with Rattle, prove the statement in [Bridge.antt](Bridge.antt) using the
 regenerated Lean definitions and the actual Rattle contract. Add the name
-to the `claims` list in [checks/universal.sh](checks/universal.sh),
-the artifact copy in [CI](.github/workflows/ci.yml) and the README table.
+and reviewed AnTT axiom dependency to [pins/claims.tsv](pins/claims.tsv)
+and describe the statement in the README. Both the kernel runner and the
+CI artifact use this inventory. Keep theorem filenames unique.
 
 For changed behavior, extend `checks/observe.rs`, `checks/observe.rt` and
 `lean/Observe.lean` together. Review sample counts. Run `nix run .` and check
-all forty-two controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
+all fifty-three controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
 error change must pass Rattle and fail the bridge.
 
 Open a PR against [lambdasistemi/amaru-rattle main](https://github.com/lambdasistemi/amaru-rattle/pulls)
