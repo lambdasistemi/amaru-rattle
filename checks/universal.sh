@@ -13,8 +13,11 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
 echo 'f79203278efcd8432e872dc9e663df0f15317f89eac38b79a75e9e8432354997  rattle/src/lib.rt' | sha256sum -c -
+# Canonicalize manifest paths even if the shell expands globs in a different locale.
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt,proofs/Invariants.antt} \
-    Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
+    Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} |
+    LC_ALL=C sort -k2 > "$out/sources.sha256"
+LC_ALL=C sort -c -u -k2 "$out/sources.sha256"
 (cd "$CARDANO_LEAN" && sha256sum lean/{AddressGuard,Bounds,CapitalGuard,CardanoAccounting,CardanoAddresses,CardanoAligned,CardanoBatch,CardanoCollateral,CardanoConservation,CardanoDepositTotal,CardanoDepositUpdate,CardanoDeposits,CardanoFees,CardanoFunding,CardanoInputs,CardanoInterval,CardanoMap,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoResolution,CardanoResources,CardanoScripts,CardanoSequence,CardanoStake,CardanoTimelock,CardanoTransition,CardanoTreasury,CardanoUTXO,CardanoValue,CardanoWitnesses,Collateral,CombinedGuard,Correspondence,DepositGuard,FeeGuard,FundingGuard,GeneratedGuard,InputsGuard,MapGuard,MinCoinGuard,Native,OutputGuard,PreflightGuard,ResourceGuard,ScriptsGuard,StakeGuards,TreasuryGuard,ValueGuard,WitnessGuard}.lean pins/conway.json checks/axioms.txt) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
