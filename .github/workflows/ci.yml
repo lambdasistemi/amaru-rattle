@@ -15,7 +15,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: source
+    working-directory: project
 
 jobs:
   build-gate:
@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: source
+          path: project
           persist-credentials: false
       - name: Build the pinned verifier
         run: nix build --no-update-lock-file --no-link --print-out-paths
@@ -42,11 +42,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: source
+          path: project
           persist-credentials: false
       - name: Verify the contracts, compare the pinned Rust functions and run all sixty-seven controls
         run: |
           set -euo pipefail
+          # Bazel makes output directories read-only. Keep them out of the
+          # persistent checkout, then let the runner clean its temporary tree.
+          BAZEL_ROOT=$(mktemp -d "$RUNNER_TEMP/amaru-bazel.XXXXXXXX")
+          export BAZEL_ROOT
+          trap 'find -P "$BAZEL_ROOT" -type d -exec chmod u+w -- {} +' EXIT
           nix run --no-update-lock-file .
           git diff --exit-code
       - name: Show the verified statements
@@ -76,6 +81,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verified-statements
-          path: source/evidence/
+          path: project/evidence/
           retention-days: 30
           if-no-files-found: error
