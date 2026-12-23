@@ -64,7 +64,10 @@ fn main() {
         for r in 0u64..8 {
             for w in 0u64..8 {
                 for p in 0u64..8 {
-                    for phase in [0u64, 2] {
+                    for phase in 0u64..8 {
+                        let mut invalid = 0u64;
+                        let mut missing = 0u64;
+                        let mut extra = 0u64;
                         let mut valid = [true; 3];
                         let mut seen = [true; 3];
                         let mut exact = [true; 3];
@@ -82,11 +85,16 @@ fn main() {
                             if witness {
                                 exact[k] = preflight::allowed(need, by_ref);
                             }
+                            if !valid[k] { invalid = invalid | bit; }
+                            if !seen[k] { missing = missing | bit; }
+                            if !exact[k] { extra = extra | bit; }
                         }
                         let bad = !preflight::every(&valid);
                         let code = preflight::witness_error(&[], &seen, &exact);
                         let result = preflight::witness_error(&valid, &seen, &exact);
-                        println!("witness {} {} {} {} {} {} {} {}", n, r, w, p, phase, bad, code, result);
+                        let coverage_keys = if missing != 0 { missing } else { extra };
+                        let payload = if bad { invalid } else { coverage_keys };
+                        println!("witness {} {} {} {} {} {} {} {} {} {} {}", n, r, w, p, phase, bad, code, result, invalid, coverage_keys, payload);
                     }
                 }
             }

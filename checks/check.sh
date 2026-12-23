@@ -31,6 +31,11 @@ done
 # Erase only the target, totality marks and postconditions for rustc.
 sed -e '/^[#]!\[targets(/d' -e '/^[#]\[total\]$/d' -e '/^    ensures { .* }$/d' \
     rattle/src/lib.rt > "$tmp/pure.rs"
+# Bind the generated Lean module to the pinned source files before Lake.
+checks/lower.sh "$1" "$tmp" > "$tmp/FromRust.lean"
+for module in FromRust FromWitness FromCoverage; do
+    diff -u "lean/$module.lean" "$tmp/$module.lean"
+done
 python3 checks/leaves.py "$tmp"
 python3 checks/stake.py "$tmp"
 sed -n '/^pub fn size_fee(/,/^}/p' "$tmp/price.rs" > "$tmp/size_fee.rs"
@@ -68,6 +73,7 @@ rustc --edition 2024 -A dead_code -A private_interfaces "$tmp/observe.rs" -o "$t
 "$tmp/observe" > "$tmp/rust"
 checks/model.sh "$tmp/project"
 diff -u checks/axioms.txt "$tmp/project/axioms.txt"
+python3 checks/source_controls.py "$1" "$tmp/project"
 cat "$tmp/project/axioms.txt"
 (cd "$tmp/project" && lake env lean --run lean/Observe.lean) > "$tmp/lean"
 cmp "$tmp/rust" "$tmp/lean"
@@ -75,7 +81,7 @@ cmp "$tmp/rust" "$tmp/lean"
 "$tmp/sample" | sed -E 's/Some\(([^)]*)\)/\1/g; s/None/-/g' > "$tmp/rattle"
 cmp "$tmp/rattle" "$tmp/lean"
 python3 checks/counts.py "$tmp/lean" | tee "$(dirname "$results")/observations.txt"
-lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks CardanoResources CardanoTreasury ResourceLinks ResolvedInputs CardanoInputs CardanoUTXO UTXOLinks CardanoAddresses CardanoValue CardanoScripts LedgerDecision LedgerLinks CardanoMap CardanoTransition CardanoResolution MapDecision TransitionLinks CardanoAligned AlignedLinks CardanoFunding FundingLinks CardanoDeposits CardanoSequence CardanoConservation SequenceLinks CardanoAccounting StakeSequence CardanoDepositUpdate PoolDeposits ProposalDeposits CardanoBatch BatchLinks CardanoDepositTotal BookTotals NativeTree TreeWitnesses TreeFold WitnessFold ConwayExports ConwayTree NativePrefix NativeVisits
+lean-to-antt "$tmp/project" "$results" AmaruInterval TimeLeaves CardanoStake CardanoCollateral AmaruCollateral CardanoFees AmaruFees NativeChildren WitnessChecks CardanoMinCoin CardanoOutputs OutputChecks CardanoPreflight PreflightLinks CardanoResources CardanoTreasury ResourceLinks ResolvedInputs CardanoInputs CardanoUTXO UTXOLinks CardanoAddresses CardanoValue CardanoScripts LedgerDecision LedgerLinks CardanoMap CardanoTransition CardanoResolution MapDecision TransitionLinks CardanoAligned AlignedLinks CardanoFunding FundingLinks CardanoDeposits CardanoSequence CardanoConservation SequenceLinks CardanoAccounting StakeSequence CardanoDepositUpdate PoolDeposits ProposalDeposits CardanoBatch BatchLinks CardanoDepositTotal BookTotals NativeTree TreeWitnesses TreeFold WitnessFold ConwayExports ConwayTree NativePrefix NativeVisits NativeRust FromRust RustLinks FromWitness FailureSet FromCoverage ResponseLinks ResolveSources
 manifest="$PWD/pins/translation.sha256"
 (cd "$results/tree/src" && sha256sum --check "$manifest")
 for theorem in includes_eq accepts_iff refusal_iff preflight_iff first_error; do
@@ -151,3 +157,15 @@ for theorem in fold selected covered; do
   grep -Fq "\"lean\":\"BookTotals.$theorem\",\"kind\":\"thm\"" "$results/out/draft/BookTotals.jsonl"
 done
 python3 checks/coverage.py "$CARDANO_LEAN" "$results/out/draft"
+for theorem in all_report any_report pull_report report_eq decision_eq passes_iff conway_eq calls_eq calls_bound; do
+  grep -Fq "\"lean\":\"RustLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/RustLinks.jsonl"
+done
+for theorem in selected_iff rejected_iff outcome payload native_success payload_iff all_native diagnostic_eq coverage_iff; do
+  grep -Fq "\"lean\":\"FailureSet.$theorem\",\"kind\":\"thm\"" "$results/out/draft/FailureSet.jsonl"
+done
+for theorem in absent_iff excess_iff all_provided all_allowed symmetric_eq priority projected_eq clean_iff native_payload missing_payload extra_payload no_payload; do
+  grep -Fq "\"lean\":\"ResponseLinks.$theorem\",\"kind\":\"thm\"" "$results/out/draft/ResponseLinks.jsonl"
+done
+for theorem in last_present required_reference reference_wins direct_only listed merged_verdict merged_success; do
+  grep -Fq "\"lean\":\"ResolveSources.$theorem\",\"kind\":\"thm\"" "$results/out/draft/ResolveSources.jsonl"
+done

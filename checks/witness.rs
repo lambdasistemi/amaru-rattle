@@ -43,7 +43,11 @@ fn script_map(mask: u64, pass: u64, phase2: u64) -> WitnessSet {
     const NO: NativeScript = NativeScript::VerificationKey(0);
     labels(mask).map(|k| {
         let v = if phase2 & (1 << k) != 0 {
-            ProvidedScript::PlutusV3
+            match k {
+                0 => ProvidedScript::PlutusV1,
+                1 => ProvidedScript::PlutusV3,
+                _ => ProvidedScript::PlutusV2,
+            }
         } else if pass & (1 << k) != 0 {
             ProvidedScript::Native(&YES)
         } else {
@@ -67,26 +71,27 @@ fn run(n: u64, r: u64, w: u64, p: u64, phase: u64) {
     let native = execute(&provided, &required, &direct, ValidityInterval::new(None, None));
     // Separately observe coverage even when validation would stop at native.
     let coverage = fail_on_script_symmetric_differences(needs, &provided, &witnessed, &referenced);
-    let rejected = match native {
+    let mask = |xs: BTreeSet<u64>| xs.into_iter().fold(0u64, |bits, k| bits | (1 << k));
+    let (rejected, invalid) = match native {
         Err(InvalidScripts::ScriptWitnessNotValidatingUTXOW(xs)) => {
             assert_eq!(xs, set(n & (w | r) & !phase & !p));
-            true
+            (true, mask(xs))
         }
-        Ok(()) => false,
+        Ok(()) => (false, 0),
         _ => panic!("unexpected native error"),
     };
-    let code = match coverage {
+    let (code, coverage_keys) = match coverage {
         Err(InvalidScripts::MissingRequiredScripts(xs)) => {
             assert_eq!(xs, set(n & !(w | r)));
-            2
+            (2, mask(xs))
         }
         Err(InvalidScripts::ExtraneousScriptWitnesses(xs)) => {
             assert_eq!(xs, set(w & (!n | r)));
-            3
+            (3, mask(xs))
         }
         Ok(resolved) => {
             assert_eq!(resolved.into_iter().map(|(s, _)| s.hash).collect::<BTreeSet<_>>(), set(n));
-            0
+            (0, 0)
         }
         _ => panic!("unexpected coverage error"),
     };
@@ -97,14 +102,38 @@ fn run(n: u64, r: u64, w: u64, p: u64, phase: u64) {
     let available: Vec<_> = labels(n).map(|k| pure::available(has(r, k), has(w, k))).collect();
     let allowed: Vec<_> = labels(w).map(|k| pure::allowed(has(n, k), has(r, k))).collect();
     assert_eq!(pure::witness_error(&valid, &available, &allowed), result);
-    println!("witness {n} {r} {w} {p} {phase} {rejected} {code} {result}");
+    let payload = if rejected { invalid } else { coverage_keys };
+    println!("witness {n} {r} {w} {p} {phase} {rejected} {code} {result} {invalid} {coverage_keys} {payload}");
 }
+// Deliberately different scalar values at one label make the source
+// preference observable. These are adapter tests, not hashed witnesses.
+fn check_preference() {
+    for k in 0..3 {
+        for pass in [0, 1 << k] {
+            let bit = 1 << k;
+            let direct = script_map(bit, bit ^ pass, 0);
+            for needed in [false, true] {
+                let mut known = script_map(bit, pass, 0);
+                let hashes = if needed { BTreeSet::from([&k]) } else { BTreeSet::new() };
+                let (provided, witnessed, refs) =
+                    collect_provided_scripts(&mut known, &hashes, &direct);
+                assert_eq!(witnessed, BTreeSet::from([k]));
+                assert_eq!(refs.contains(&k), needed);
+                let ProvidedScript::Native(script) = provided[&k] else { panic!("expected native") };
+                assert_eq!(script.eval(&BTreeSet::from([1]), ValidityInterval::new(None, None)),
+                           if needed { pass != 0 } else { pass == 0 });
+            }
+        }
+    }
+}
+
 pub fn observe() {
+    check_preference();
     for n in 0..8 {
         for r in 0..8 {
             for w in 0..8 {
                 for p in 0..8 {
-                    for phase in [0, 2] {
+                    for phase in 0..8 {
                         run(n, r, w, p, phase);
                     }
                 }

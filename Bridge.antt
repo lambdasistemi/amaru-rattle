@@ -1,3 +1,11 @@
+from ml.FromCoverage use Entries, check_sources, merge_sources, referenced_keys, witnessed_keys, validate_sources
+from ml.ResponseLinks use Listed, priority
+from ml.ResolveSources use merged_verdict
+from ml.FromWitness use ProvidedAt, check_required
+from ml.FailureSet use Sized, diagnose, FailureSet-project as selected-sources, diagnostic_eq, coverage_iff
+from ml.NativeRust use Script as DecodedScript
+from ml.FromRust use FromRust-eval as source-eval
+from ml.RustLinks use RustLinks-Fits as FitsI64, as_tree, decision_eq, calls-eq
 from ml.NativeTree use Forest, results as forest-results
 from ml.NativeVisits use NativeVisits-scan as scan-tree, NativeVisits-seek as seek-tree, flags, prefix_cost, same_decision, exact_cost
 from ledger.Contract use examined
@@ -915,3 +923,59 @@ pub visit-cost-agrees : (c : ScriptContext) (xs : Forest) (w : Bool) (n : ℕ) �
 visit-cost-agrees c xs w n = exact_cost c xs w n ∙
     ap (prefix_cost c xs) (sym (examined-agrees n (outcomes (flags w (forest-results c xs))) ∙
       ap (prefix-size n) (outcomes-roundtrip (flags w (forest-results c xs)))))
+
+-- Signed decoded thresholds are clamped at every occurrence by the
+-- generated evaluator. The Rattle composition consumes the normalized tree.
+pub source-agrees : (c : ScriptContext) (t : DecodedScript) (ok : FitsI64 t) →
+    (source-eval c t).pass ≡ visit rattle-decisions c (as_tree t)
+source-agrees c t ok = decision_eq c t ok ∙ sym (tree-agrees c (as_tree t))
+
+pub source-valid-iff : (c : ScriptContext) (t : DecodedScript) (ok : FitsI64 t) →
+    ((source-eval c t).pass ≡ true) ↔ ScriptValid c (as_tree t)
+source-valid-iff c t ok = rw (source-agrees c t ok) (tree-valid-iff c (as_tree t))
+
+pub source-visits : (c : ScriptContext) (t : DecodedScript) (ok : FitsI64 t) →
+    (source-eval c t).calls ≡ (scan-tree c (as_tree t)).calls
+source-visits c t ok = calls-eq c t ok
+
+-- The native check receives a map already resolved by the caller.
+pub required-agrees : (c : ScriptContext) (p : ProvidedAt)
+    (need refs supplied : LList {0} ℕ) (ok : Sized p need) →
+    diagnose c p need refs supplied ≡
+      verdict rattle-checks c need refs supplied (selected-sources p need)
+required-agrees c p need refs supplied ok = diagnostic_eq c p need refs supplied ok ∙
+    sym (inspection-agrees c need refs supplied (selected-sources p need))
+
+pub required-iff : (c : ScriptContext) (p : ProvidedAt)
+    (need refs supplied : LList {0} ℕ) (ok : Sized p need) →
+    (verdict rattle-checks c need refs supplied (selected-sources p need) ≡ 0) ↔
+      ((check_required c p need ≡ Option-none-con) × Coverage need refs supplied)
+required-iff c p need refs supplied ok =
+    rw (sym (required-agrees c p need refs supplied ok)) (coverage_iff c p need refs supplied ok)
+
+pub response-agrees : (c : ScriptContext) (p : ProvidedAt)
+    (need refs supplied : LList {0} ℕ) (keys : Listed p need refs supplied) (ok : Sized p need) →
+    (check_sources c p need refs supplied).code ≡
+      verdict rattle-checks c need refs supplied (selected-sources p need)
+response-agrees c p need refs supplied keys ok =
+    priority c p need refs supplied keys ∙ required-agrees c p need refs supplied ok
+
+-- Start with the two source collections. Their merge establishes Listed.
+pub merged-agrees : (c : ScriptContext) (need : LList {0} ℕ)
+    (known direct : Entries) (ok : Sized (merge_sources need known direct) need) →
+    (validate_sources c need known direct).code ≡
+      verdict rattle-checks c need (referenced_keys need known) (witnessed_keys direct)
+        (selected-sources (merge_sources need known direct) need)
+merged-agrees c need known direct ok =
+    merged_verdict c need known direct ok ∙ sym (inspection-agrees c need
+      (referenced_keys need known) (witnessed_keys direct)
+      (selected-sources (merge_sources need known direct) need))
+
+pub merged-iff : (c : ScriptContext) (need : LList {0} ℕ)
+    (known direct : Entries) (ok : Sized (merge_sources need known direct) need) →
+    ((validate_sources c need known direct).code ≡ 0) ↔
+      ((check_required c (merge_sources need known direct) need ≡ Option-none-con) ×
+        Coverage need (referenced_keys need known) (witnessed_keys direct))
+merged-iff c need known direct ok =
+    rw (merged-agrees c need known direct ok) (required-iff c (merge_sources need known direct)
+      need (referenced_keys need known) (witnessed_keys direct) ok)

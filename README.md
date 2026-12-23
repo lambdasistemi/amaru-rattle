@@ -34,6 +34,13 @@ to the Rattle decisions. [The proof map](M23.md) tracks all 177 shared
 declarations, including the six assumptions retrieved from structures.
 [Short-circuit evaluation](M24.md) checks the first sufficient prefix.
 [The recursive evaluator](M25.md) counts the subtrees entered before it stops.
+[Source translation](M26.md) generates the six branches directly from
+the pinned Rust tokens and proves the decision and visit count for every
+finite decoded tree with signed 64-bit thresholds.
+[Native failures](M27.md) identifies every failing required hash.
+[Error priority](M28.md) takes the first failure and its payload.
+[Source resolution](M29.md) starts the proof with separate reference
+and direct collections.
 
 See [AGENTS.md](AGENTS.md) to reproduce the proofs and contribute a theorem.
 
@@ -126,6 +133,10 @@ the correspondence for every representable input.
 
 | Checked statement | Meaning |
 | --- | --- |
+| `required-agrees`, `required-iff` | Select required native scripts and compare their check plus coverage with the Rattle verdict. |
+| `response-agrees` | The generated diagnostic has the Rattle code when the provided map matches the declared sources on required keys. |
+| `merged-agrees`, `merged-iff` | Build that map, prove the condition, recover the Rattle verdict and characterize success. |
+| `source-agrees`, `source-valid-iff`, `source-visits` | On every decoded tree with signed 64-bit thresholds, the generated evaluator agrees with the Rattle composition, the validity relation and the short-circuit count. |
 | `short-agrees`, `visit-cost-agrees` | Preserve the decision under short-circuit evaluation and compute the exact number of calls from child costs and the verified prefix. |
 | `filter-take-agrees`, `examined-agrees` | Compare threshold acceptance and the exact number of child positions examined. |
 | `tree-agrees`, `tree-valid-iff` | Compose all six operations on every tree and characterize exactly when it passes. |
@@ -183,9 +194,9 @@ the correspondence for every representable input.
 | `batch-receipt-agrees` | Apply that result to a batch with computed deposit candidates. |
 | `deposit-total-agrees` | [Count each live purpose once](M21.md) from any covering key list. |
 
-[The inventory](pins/claims.tsv) includes 64 bridge statements and
-273 translated Lean declarations. Sixteen bridges and two Lean results
-report no axioms. The other 319 report excluded middle. CI checks the
+[The inventory](pins/claims.tsv) includes 72 bridge statements and
+310 translated Lean declarations. Sixteen bridges and two Lean results
+report no axioms. The other 364 report excluded middle. CI checks the
 dependencies of each named claim. The wider export uses choice and
 native natural-number evaluation. The result depends on the Rattle
 frontend and the Lean translation.
@@ -193,7 +204,7 @@ frontend and the Lean translation.
 **What remains empirical.** The [Rust comparison](checks/observe.rs) runs
 18,816 preflight cases, 588 time decisions, [16,848 stake edits](M2.md),
 [18,144 vote edits](M3.md), [16,464 collateral checks](M4.md), [43,224 fee comparisons](M5.md),
-[1,397 native-script rows](M6.md), [2,304 mixed trees with visit counts](M25.md), [8,192 witness rows](M7.md), [4,096 output rows](M8.md),
+[1,397 native-script rows](M6.md), [2,304 mixed trees with visit counts](M25.md), [32,768 witness rows with failure sets](M29.md), [4,096 output rows](M8.md),
 [294 treasury and 729 resource cases](M9.md) and [768 input cases](M10.md) against extracted Amaru
 functions with adapters. Another 240 cases check the combined decision alone.
 [M11](M11.md) tests network and balance guards and adds 232 adapter rows.
@@ -206,7 +217,7 @@ The comparison also compiles the Rattle function bodies with Rust after removing
 and compares the error payloads. These comparisons do not prove equivalence
 to the original Rust node, its decoding, or a linked binary.
 
-Sixty-five controls check the proof boundary. Changing the upper bound to inclusive
+Eighty-five controls check the proof boundary. Changing the upper bound to inclusive
 must fail the Rattle proof. Changing the size error code in both the program
 and its contract must pass Rattle and fail the Lean correspondence proof.
 [M1](M1.md) describes the two native-script controls. [M2](M2.md) covers
@@ -232,6 +243,9 @@ deposit accounting and the two conditional coin conservation proofs.
 
 [M24](M24.md) changes two loop decisions and two prefix claims.
 [M25](M25.md) changes the stopping decision and adds an extra child.
+[M26](M26.md) changes seven source operations and three correspondence statements.
+[M27](M27.md), [M28](M28.md) and [M29](M29.md) check three more Rust
+changes and five statements about the diagnosis and its sources.
 
 ## Keep the translation pinned
 

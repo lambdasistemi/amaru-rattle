@@ -46,7 +46,7 @@ def calls(n, pairs):
 
 native = {(length, mask, n) for length in range(7) for mask in range(1 << length)
           for n in [-(1 << 63), -1, *range(8), (1 << 63) - 1]}
-witness = set(product(range(8), range(8), range(8), range(8), (0, 2)))
+witness = set(product(range(8), repeat=5))
 u32 = (1 << 32) - 1
 output_keys = {(b, p, i, s, l)
                for b, p, i, s, l in product((0, 1, 23, 24, 160, 161, 5000, u32),
@@ -80,6 +80,7 @@ budgets = {a + b + c for a, b, c in product(limit_pairs, repeat=3)}
 resources = Counter()
 outputs = Counter()
 errors = Counter()
+payloads = Counter()
 outcomes = Counter()
 prices, payments = Counter(), Counter()
 proposal_rows = {(p, n, b) for p, n, b in product(
@@ -242,12 +243,17 @@ for line in Path(sys.argv[1]).read_text().splitlines():
             raise SystemExit(f"Unexpected or repeated witness row {line}")
         witness.remove(key)
         n, r, w, p, phase = key
-        bad = bool(n & (w | r) & ~phase & ~p)
-        coverage = 2 if n & ~(r | w) else 3 if w & (~n | r) else 0
+        invalid = n & (w | r) & ~phase & ~p
+        missing, extra = n & ~(r | w), w & (~n | r)
+        bad = bool(invalid)
+        coverage = 2 if missing else 3 if extra else 0
+        keys = missing or extra
+        payload = invalid or keys
         result = 1 if bad else coverage
-        if fields[6:] != [str(bad).lower(), str(coverage), str(result)]:
+        if fields[6:] != [str(bad).lower(), str(coverage), str(result), str(invalid), str(keys), str(payload)]:
             raise SystemExit(f"Wrong script witness row {line}")
         errors[result, coverage] += 1
+        payloads[result, payload] += 1
         continue
     if fields[0] == "mixed":
         key = tuple(map(int, fields[1:6]))
@@ -394,6 +400,7 @@ print("output", dict(sorted(outputs.items())))
 if witness:
     raise SystemExit(f"Missing witness example {min(witness)}")
 print("witness", dict(sorted(errors.items())))
+print("witness keys", dict(sorted(payloads.items())))
 if mixed:
     raise SystemExit(f"Missing mixed example {min(mixed)}")
 print("mixed", dict(sorted(mixed_decisions.items())))

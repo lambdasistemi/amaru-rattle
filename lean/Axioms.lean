@@ -1,4 +1,8 @@
 import NativeVisits
+import RustLinks
+import FailureSet
+import ResponseLinks
+import ResolveSources
 import NativePrefix
 import ConwayExports
 import ConwayLinks
@@ -358,3 +362,40 @@ import AmaruInterval
 #print axioms NativeVisits.flags_true
 #print axioms NativeVisits.same_decision
 #print axioms NativeVisits.exact_cost
+#print axioms RustLinks.all_report
+#print axioms RustLinks.any_report
+#print axioms RustLinks.pull_report
+#print axioms RustLinks.report_eq
+#print axioms RustLinks.decision_eq
+#print axioms RustLinks.passes_iff
+#print axioms RustLinks.conway_eq
+#print axioms RustLinks.calls_eq
+#print axioms RustLinks.calls_bound
+#print axioms FailureSet.selected_iff
+#print axioms FailureSet.rejected_iff
+#print axioms FailureSet.outcome
+#print axioms FailureSet.payload
+#print axioms FailureSet.native_success
+#print axioms FailureSet.payload_iff
+#print axioms FailureSet.all_native
+#print axioms FailureSet.diagnostic_eq
+#print axioms FailureSet.coverage_iff
+#print axioms ResponseLinks.absent_iff
+#print axioms ResponseLinks.excess_iff
+#print axioms ResponseLinks.all_provided
+#print axioms ResponseLinks.all_allowed
+#print axioms ResponseLinks.symmetric_eq
+#print axioms ResponseLinks.priority
+#print axioms ResponseLinks.projected_eq
+#print axioms ResponseLinks.clean_iff
+#print axioms ResponseLinks.native_payload
+#print axioms ResponseLinks.missing_payload
+#print axioms ResponseLinks.extra_payload
+#print axioms ResponseLinks.no_payload
+#print axioms ResolveSources.last_present
+#print axioms ResolveSources.required_reference
+#print axioms ResolveSources.reference_wins
+#print axioms ResolveSources.direct_only
+#print axioms ResolveSources.listed
+#print axioms ResolveSources.merged_verdict
+#print axioms ResolveSources.merged_success

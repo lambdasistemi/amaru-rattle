@@ -1,3 +1,5 @@
+import RustLinks
+import ResolveSources
 import NativeVisits
 import TreeCorrespondence
 import WitnessFold
@@ -157,6 +159,8 @@ private def observeNative : IO Unit := do
   for len in [:7] do
     for mask in [:2^len] do
       let xs := (List.range len).map fun i => Script.sig (if mask.testBit i then 1 else 0)
+      let raw := (List.range len).foldr (fun i rest =>
+        NativeRust.Children.cons (.key (if mask.testBit i then 1 else 0)) rest) .nil
       let count := ((xs.map v).filter id).length
       let a := Script.every xs
       let b := Script.one xs
@@ -165,6 +169,13 @@ private def observeNative : IO Unit := do
         let tree := Script.threshold 2 [a, b, t]
         unless NativeLinks.run c tree == v tree do throw (IO.userError "composition differs")
         let examined := NativePrefix.examined n.toNat (xs.map v)
+        let result := FromRust.eval c (.atLeast n raw)
+        let nested := FromRust.eval c (.atLeast 2
+          (.cons (.all raw) (.cons (.any raw) (.cons (.atLeast n raw) .nil))))
+        unless result.pass == v t && result.calls == examined + 1 &&
+            nested.pass == v tree &&
+            nested.calls == (NativeVisits.scan c (TreeCorrespondence.encode tree)).calls do
+          throw (IO.userError "signed source evaluation differs")
         unless NativePrefix.accepted n.toNat (xs.map v) == v t do
           throw (IO.userError "threshold differs")
         IO.println s!"native {len} {mask} {n} {count} {v a} {v b} {v t} {v tree} {examined}"
@@ -182,14 +193,20 @@ private def observeMixed : IO Unit := do
           if hi == 0 then none else some (18 + hi)⟩
         let left := Script.one [.sig 0, .start 10]
         let right := Script.every [.sig 1, .expire 20]
+        let a := NativeRust.Script.any (.cons (.key 0) (.cons (.invalidBefore 10) .nil))
+        let b := NativeRust.Script.all (.cons (.key 1) (.cons (.invalidAfter 20) .nil))
         for m in [:6] do
           let inner := Script.threshold m [left, right, left]
           for n in [:6] do
             let outer := Script.threshold n [right, inner, left, inner]
-            for t in [left, right, inner, outer] do
+            let x := NativeRust.Script.atLeast m (.cons a (.cons b (.cons a .nil)))
+            let y := NativeRust.Script.atLeast n (.cons b (.cons x (.cons a (.cons x .nil))))
+            for t in [left, right, inner, outer], raw in [a, b, x, y] do
+              let r := FromRust.eval c raw
               let u := TreeCorrespondence.encode t
               unless TreeFold.visit ops c u == eval c t && NativeTree.run c u == eval c t &&
-                  (NativeVisits.scan c u).pass == eval c t do
+                  (NativeVisits.scan c u).pass == eval c t && r.pass == eval c t &&
+                  r.calls == (NativeVisits.scan c u).calls do
                 throw (IO.userError "mixed traversal differs")
             let cost := fun t => (NativeVisits.scan c (TreeCorrespondence.encode t)).calls
             IO.println s!"mixed {mask} {lo} {hi} {m} {n} {eval c left} {eval c right} {eval c inner} {eval c outer} {cost left} {cost right} {cost inner} {cost outer}"
@@ -202,7 +219,7 @@ private def observeWitnesses : IO Unit := do
     for r in [:8] do
       for w in [:8] do
         for p in [:8] do
-          for phase in [0, 2] do
+          for phase in [:8] do
             let need := labels n
             let refs := labels r
             let direct := labels w
@@ -218,7 +235,23 @@ private def observeWitnesses : IO Unit := do
             let cover := WitnessLinks.inspect c need refs direct []
             unless (result == 0) == checkScripts c need refs direct scripts do
               throw (IO.userError "script selection differs")
-            IO.println s!"witness {n} {r} {w} {p} {phase} {bad} {cover} {result}"
+            let provided := fun (k : Nat) =>
+              if phase.testBit k then
+                if k == 0 then FromWitness.Provided.plutusV1
+                else if k == 1 then .plutusV3 else .plutusV2
+              else .native (.key (if p.testBit k then 1 else 0))
+            let entries := fun (ks : List Nat) => ks.map fun k => (k, provided k)
+            let known := entries refs
+            let supplied := entries direct
+            let lookup := FromCoverage.mergeSources need known supplied
+            let referenced := FromCoverage.referencedKeys need known
+            let native := FromWitness.checkRequired c lookup need
+            let coverage := FromCoverage.symmetric lookup need referenced direct
+            let combined := FromCoverage.validateSources c need known supplied
+            let bits := fun (ks : List Nat) => ks.foldl (fun m k => m ||| (1 <<< k)) 0
+            unless native.isSome == bad && coverage.code == cover && combined.code == result do
+              throw (IO.userError "generated witness diagnosis differs")
+            IO.println s!"witness {n} {r} {w} {p} {phase} {bad} {cover} {result} {bits (native.getD [])} {bits coverage.keys} {bits combined.keys}"
 
 private def observeOutputs : IO Unit := do
   let max32 := 4294967295

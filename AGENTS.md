@@ -99,6 +99,15 @@ separate. Exercise absent and empty proposals independently and name
 the range of amounts covered by the native comparison.
 For [threshold evaluation](M24.md), check the exact number of child
 evaluations, including quota zero, early success and failure after exhaustion.
+For [source translation](M26.md), feed the complete pinned Rust files to
+`checks/lower.sh`. Review the generated Lean diff before updating
+`FromRust.lean`. Keep the wrapper, getter bodies, recursion, threshold
+cast and iterator order in scope. Regenerate each changed source control
+and require a failure of the relevant proof on a well-typed module.
+For [native failures](M27.md), [priority](M28.md) and [resolution](M29.md),
+check `FromWitness.lean` and `FromCoverage.lean` in the same step. Keep
+the three sets of error keys, both component results and the combined
+diagnostic distinct. Test all three Plutus variants as well as native scripts.
 For [nested scripts](M22.md), preserve both tree round trips, filtering,
 the shared validity relation and the exact diagnostic with resolved sources.
 Keep the six Rattle operations separate from the traversal that composes them.
@@ -159,7 +168,7 @@ CI artifact use this inventory. Keep theorem filenames unique.
 
 For changed behavior, extend `checks/observe.rs`, `checks/observe.rt` and
 `lean/Observe.lean` together. Review sample counts. Run `nix run .` and check
-all sixty-seven controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
+all eighty-five controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
 error change must pass Rattle and fail the bridge.
 
 Open a PR against [lambdasistemi/amaru-rattle main](https://github.com/lambdasistemi/amaru-rattle/pulls)

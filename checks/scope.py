@@ -70,6 +70,14 @@ allowed = {
     "BatchLinks.lean": ["poolStep", "contains", "one", "follow", "cell", "earliest", "final_cell", "receipt_sum", "sequence_charges", "batch_charges"],
     "BookTotals.lean": ["fold", "selected", "covered"],
     "Observe.lean": ["observeStake", "observeCollateral", "observeFees", "observeNative", "observeMixed", "observeWitnesses", "observeOutputs", "observeResources", "keys", "observeFunding", "observeDomain", "observeLedger", "observeLookup", "main"],
+    "NativeRust.lean": ["Script", "Children", "leaf", "parent", "allOf", "anyOf", "Pulled", "pull"],
+    "FromRust.lean": ["eval", "walkChildren"],
+    "RustLinks.lean": ["asTree", "forest", "fits", "inRange", "reports", "all_report", "any_report", "compareCount", "pull_report", "report_eq", "decision_eq", "passes_iff", "conway_eq", "calls_eq", "calls_bound"],
+    "FromWitness.lean": ["Provided", "ProvidedAt", "selectNative", "requiredNatives", "failedKey", "failing", "checkRequired"],
+    "FailureSet.lean": ["Sized", "project", "selected_iff", "rejected_iff", "outcome", "payload", "native_success", "payload_iff", "diagnose", "all_native", "diagnostic_eq", "coverage_iff"],
+    "FromCoverage.lean": ["Diagnostic", "absentKeys", "excessKeys", "symmetric", "checkSources", "Entries", "lastAt", "mergeSources", "referencedKeys", "witnessedKeys", "validateSources"],
+    "ResponseLinks.lean": ["Listed", "absent_iff", "excess_iff", "all_provided", "all_allowed", "symmetric_eq", "priority", "projected_eq", "clean_iff", "native_payload", "missing_payload", "extra_payload", "no_payload"],
+    "ResolveSources.lean": ["last_present", "required_reference", "reference_wins", "direct_only", "listed", "merged_verdict", "merged_success"],
     "Axioms.lean": [],
 }
 root = Path("lean")
