@@ -12,10 +12,10 @@ for tool in antt antt-core jq bazel lean-to-antt; do command -v "$tool" >/dev/nu
 
 # Freeze the exact Rattle postconditions used in the composition. Review changes
 # to their arguments or result representation before updating this binding.
-echo '0b31f962a4582a00fba08a639c799411d283b1e3124b798b5084eae539781dc0  rattle/src/lib.rt' | sha256sum -c -
+echo 'f79203278efcd8432e872dc9e663df0f15317f89eac38b79a75e9e8432354997  rattle/src/lib.rt' | sha256sum -c -
 sha256sum rattle/{BUILD.bazel,MODULE.bazel,src/lib.rt,specs/Lib.antt,proofs/Lib.antt,proofs/Invariants.antt} \
     Bridge.antt lean/*.lean lake*.toml lean-toolchain flake.{nix,lock} pins/* checks/*.{sh,py,rt,rs,txt} > "$out/sources.sha256"
-(cd "$CARDANO_LEAN" && sha256sum lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoTreasury,CardanoResources,CardanoInputs,CardanoUTXO,CardanoAddresses,CardanoValue,CardanoScripts,CardanoMap,CardanoTransition,CardanoResolution,CardanoAligned,CardanoFunding,CardanoDeposits,CardanoSequence,CardanoConservation,CardanoAccounting,CardanoDepositUpdate,CardanoBatch,CardanoDepositTotal}.lean) > "$out/model.sha256"
+(cd "$CARDANO_LEAN" && sha256sum lean/{AddressGuard,Bounds,CapitalGuard,CardanoAccounting,CardanoAddresses,CardanoAligned,CardanoBatch,CardanoCollateral,CardanoConservation,CardanoDepositTotal,CardanoDepositUpdate,CardanoDeposits,CardanoFees,CardanoFunding,CardanoInputs,CardanoInterval,CardanoMap,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoResolution,CardanoResources,CardanoScripts,CardanoSequence,CardanoStake,CardanoTimelock,CardanoTransition,CardanoTreasury,CardanoUTXO,CardanoValue,CardanoWitnesses,Collateral,CombinedGuard,Correspondence,DepositGuard,FeeGuard,FundingGuard,GeneratedGuard,InputsGuard,MapGuard,MinCoinGuard,Native,OutputGuard,PreflightGuard,ResourceGuard,ScriptsGuard,StakeGuards,TreasuryGuard,ValueGuard,WitnessGuard}.lean pins/conway.json checks/axioms.txt) > "$out/model.sha256"
 checks/prove.sh "$toolchain" 2>&1 | tee "$out/rattle.log"
 checks/check.sh "$amaru" "$out/export" "$toolchain" 2>&1 | tee "$out/translation.log"
 
@@ -299,3 +299,14 @@ reject_claim batch-update-agrees '/^pub batch-update-agrees :/,/^batch-update-ag
 reject_claim sequence-receipt-agrees '/^pub sequence-receipt-agrees :/,/^sequence-receipt-agrees V /s/Nat-sub post.fees pre.fees/post.fees/'
 reject_claim batch-receipt-agrees '/^pub batch-receipt-agrees :/,/^batch-receipt-agrees V /s/Nat-sub post.fees pre.fees/Nat-sub pre.fees post.fees/'
 reject_claim deposit-total-agrees '/^pub deposit-total-agrees :/,/^deposit-total-agrees a /s/book-total b book/book-total List-nil-con book/'
+reject_claim tree-agrees '/^    (λ bs\. every (outcomes bs))$/s/every/any_child/'
+reject_claim tree-valid-iff '/^pub tree-valid-iff :/,/^tree-valid-iff c /s/≡ true/≡ false/'
+reject_claim inspection-agrees '/^rattle-checks = /s/native_ok available allowed/native_ok allowed available/'
+reject_claim inspection-valid-iff '/^pub inspection-valid-iff :/,/^inspection-valid-iff c /s/Coverage need refs supplied/Coverage need supplied refs/'
+reject_claim conway-interval-iff '/^pub conway-interval-iff :/,/^conway-interval-iff s /s/ConwayInterval s (encode l) (encode h)/ConwayInterval s (encode h) (encode l)/'
+reject_claim conway-tree-agrees '/^pub conway-tree-agrees :/,/^conway-tree-agrees c /s/≡ conway-eval c t/≡ true/'
+reject_claim conway-witness-iff '/^pub conway-witness-iff :/,/^conway-witness-iff c /s/(keys-in need) (keys-in refs)/(keys-in refs) (keys-in need)/'
+reject_claim filter-take-agrees '/^pub filter-take-agrees :/,/^filter-take-agrees m /s/at_least m bs/at_least (suc m) bs/'
+reject_claim examined-agrees '/^pub examined-agrees :/,/^examined-agrees m \[\]/s/examined m bs ≡/length bs ≡/'
+reject_claim short-agrees '/^pub short-agrees :/,/^short-agrees c t/s/(scan-tree c t)\.pass ≡/true ≡/'
+reject_claim visit-cost-agrees '/^pub visit-cost-agrees :/,/^visit-cost-agrees c xs w n/s/prefix_cost c xs (examined n (outcomes (flags w (forest-results c xs))))/prefix_cost c xs (suc (examined n (outcomes (flags w (forest-results c xs)))))/'

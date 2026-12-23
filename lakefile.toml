@@ -1,5 +1,5 @@
 name = "amaruPreflight"
-defaultTargets = ["AmaruInterval", "TimeLeaves", "TimeLinks", "CardanoStake", "AmaruCollateral", "AmaruFees","NativeChildren", "NativeLinks", "WitnessLinks", "OutputChecks", "PreflightLinks","ResourceLinks", "UTXOLinks", "LedgerLinks", "TransitionLinks", "AlignedLinks", "FundingLinks", "SequenceLinks", "CardanoAccounting", "StakeSequence", "PoolDeposits", "ProposalDeposits", "BatchLinks", "BookTotals"]
+defaultTargets = ["AmaruInterval", "TimeLeaves", "TimeLinks", "CardanoStake", "AmaruCollateral", "AmaruFees","NativeChildren", "NativeLinks", "WitnessLinks", "OutputChecks", "PreflightLinks","ResourceLinks", "UTXOLinks", "LedgerLinks", "TransitionLinks", "AlignedLinks", "FundingLinks", "SequenceLinks", "CardanoAccounting", "StakeSequence", "PoolDeposits", "ProposalDeposits", "BatchLinks", "BookTotals", "TreeCorrespondence", "WitnessFold", "ConwayExports", "ConwayLinks", "NativePrefix", "NativeVisits"]
 
 [[lean_lib]]
 name = "CardanoInterval"
@@ -215,4 +215,132 @@ srcDir = "model"
 
 [[lean_lib]]
 name = "BookTotals"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "NativeTree"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "TreeWitnesses"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "TreeFold"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "WitnessFold"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "TreeCorrespondence"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "AddressGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "Bounds"
+srcDir = "model"
+
+[[lean_lib]]
+name = "CapitalGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "Collateral"
+srcDir = "model"
+
+[[lean_lib]]
+name = "CombinedGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "Correspondence"
+srcDir = "model"
+
+[[lean_lib]]
+name = "DepositGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "FeeGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "FundingGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "GeneratedGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "InputsGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "MapGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "MinCoinGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "Native"
+srcDir = "model"
+
+[[lean_lib]]
+name = "OutputGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "PreflightGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "ResourceGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "ScriptsGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "StakeGuards"
+srcDir = "model"
+
+[[lean_lib]]
+name = "TreasuryGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "ValueGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "WitnessGuard"
+srcDir = "model"
+
+[[lean_lib]]
+name = "ConwayExports"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "ConwayTree"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "ConwayLinks"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "NativePrefix"
+srcDir = "lean"
+
+[[lean_lib]]
+name = "NativeVisits"
 srcDir = "lean"

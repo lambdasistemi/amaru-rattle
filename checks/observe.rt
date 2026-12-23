@@ -25,8 +25,38 @@ fn main() {
                 let k = if n < 0 { 0u64 } else { n as u64 };
                 let threshold = preflight::at_least(k, xs);
                 let nested = preflight::at_least(2, &[every, one, threshold]);
-                println!("native {} {} {} {} {} {} {} {}", len, mask, n, preflight::successes(xs),
-                         every, one, threshold, nested);
+                println!("native {} {} {} {} {} {} {} {} {}", len, mask, n, preflight::successes(xs),
+                         every, one, threshold, nested, preflight::examined(k, xs));
+            }
+        }
+    }
+    for mask in 0u64..4 {
+        for lo in 0u64..4 {
+            for hi in 0u64..4 {
+                let lower = if lo == 0 { None } else { Some(8 + lo) };
+                let upper = if hi == 0 { None } else { Some(18 + hi) };
+                let left = preflight::any_child(&[preflight::signed_by(mask & 1 != 0), preflight::starts(lower, 10)]);
+                let right = preflight::every(&[preflight::signed_by(mask & 2 != 0), preflight::expires(upper, 20)]);
+                for m in 0u64..6 {
+                    let inner = preflight::at_least(m, &[left, right, left]);
+                    for n in 0u64..6 {
+                        let outer = preflight::at_least(n, &[right, inner, left, inner]);
+                        let ac = 1usize + preflight::examined(1, &[mask & 1 != 0, preflight::starts(lower, 10)]);
+                        let bc = 1usize + preflight::examined(1, &[mask & 2 == 0, !preflight::expires(upper, 20)]);
+                        let iw = [ac, bc, ac];
+                        let mut xc = 1usize;
+                        for i in 0usize..preflight::examined(m, &[left, right, left]) {
+                            xc = xc + iw[i];
+                        }
+                        let ow = [bc, xc, ac, xc];
+                        let mut yc = 1usize;
+                        for j in 0usize..preflight::examined(n, &[right, inner, left, inner]) {
+                            yc = yc + ow[j];
+                        }
+                        println!("mixed {} {} {} {} {} {} {} {} {} {} {} {} {}", mask, lo, hi, m, n,
+                                 left, right, inner, outer, ac, bc, xc, yc);
+                    }
+                }
             }
         }
     }

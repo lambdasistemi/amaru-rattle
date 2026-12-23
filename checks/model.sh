@@ -5,7 +5,7 @@ dst=${1:?pass a fresh project directory}
 mkdir -p "$dst/model"
 cp -R lean lakefile.toml lean-toolchain lake-manifest.json "$dst/"
 cmp lean-toolchain "$CARDANO_LEAN/lean-toolchain"
-cp "$CARDANO_LEAN"/lean/{CardanoInterval,CardanoTimelock,CardanoStake,CardanoCollateral,CardanoFees,CardanoWitnesses,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoTreasury,CardanoResources,CardanoInputs,CardanoUTXO,CardanoAddresses,CardanoValue,CardanoScripts,CardanoMap,CardanoTransition,CardanoResolution,CardanoAligned,CardanoFunding,CardanoDeposits,CardanoSequence,CardanoConservation,CardanoAccounting,CardanoDepositUpdate,CardanoBatch,CardanoDepositTotal}.lean "$dst/model/"
+cp "$CARDANO_LEAN"/lean/{AddressGuard,Bounds,CapitalGuard,CardanoAccounting,CardanoAddresses,CardanoAligned,CardanoBatch,CardanoCollateral,CardanoConservation,CardanoDepositTotal,CardanoDepositUpdate,CardanoDeposits,CardanoFees,CardanoFunding,CardanoInputs,CardanoInterval,CardanoMap,CardanoMinCoin,CardanoOutputs,CardanoPreflight,CardanoResolution,CardanoResources,CardanoScripts,CardanoSequence,CardanoStake,CardanoTimelock,CardanoTransition,CardanoTreasury,CardanoUTXO,CardanoValue,CardanoWitnesses,Collateral,CombinedGuard,Correspondence,DepositGuard,FeeGuard,FundingGuard,GeneratedGuard,InputsGuard,MapGuard,MinCoinGuard,Native,OutputGuard,PreflightGuard,ResourceGuard,ScriptsGuard,StakeGuards,TreasuryGuard,ValueGuard,WitnessGuard}.lean "$dst/model/"
 cd "$dst"
 lake build
 lake env lean -DwarningAsError=true lean/Axioms.lean > axioms.txt

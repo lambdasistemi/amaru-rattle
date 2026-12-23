@@ -51,7 +51,7 @@ sed -i 's/paid < minimum/paid <= minimum/' "$tmp/src/lib.rt"
 grep -Fq 'paid <= minimum' "$tmp/src/lib.rt"
 reject fees
 cp rattle/src/lib.rt "$tmp/src/lib.rt"
-sed -i 's/if passed {/if !passed {/' "$tmp/src/lib.rt"
+sed -i '/^pub fn successes(/,/^}/s/if passed {/if !passed {/' "$tmp/src/lib.rt"
 grep -Fq 'if !passed {' "$tmp/src/lib.rt"
 reject successes
 cp rattle/src/lib.rt "$tmp/src/lib.rt"
@@ -130,3 +130,12 @@ cp rattle/src/lib.rt "$tmp/src/lib.rt"
 sed -i '/^pub fn pool_step(/,/^}/s/if !ordinary { return prior; }/if !ordinary { return None; }/' "$tmp/src/lib.rt"
 grep -q 'if !ordinary { return None; }' "$tmp/src/lib.rt"
 reject pool_step
+
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i '/^pub fn examined(/,/^}/s/return 0;/return 1;/' "$tmp/src/lib.rt"
+grep -Fq 'return 1;' "$tmp/src/lib.rt"
+reject examined
+cp rattle/src/lib.rt "$tmp/src/lib.rt"
+sed -i '/^pub fn examined(/,/^}/s/if passed {/if !passed {/' "$tmp/src/lib.rt"
+grep -Fq 'if !passed {' "$tmp/src/lib.rt"
+reject examined

@@ -97,6 +97,15 @@ registration charges from the reconstructed deposit balance.
 For [proposal deposits](M18.md), keep candidate and committed amounts
 separate. Exercise absent and empty proposals independently and name
 the range of amounts covered by the native comparison.
+For [threshold evaluation](M24.md), check the exact number of child
+evaluations, including quota zero, early success and failure after exhaustion.
+For [nested scripts](M22.md), preserve both tree round trips, filtering,
+the shared validity relation and the exact diagnostic with resolved sources.
+Keep the six Rattle operations separate from the traversal that composes them.
+When changing the shared pin, compare [the proof map](pins/coverage.tsv)
+with the generated draft using [the inventory check](M23.md).
+A structure projection retrieves a premise. Keep it separate from model
+theorems. Preserve the full types of all selected upstream proofs.
 For [deposit totals](M21.md), preserve absent keys and present zero separately.
 For [receipts](M20.md), keep a nonzero opening pot in the theorem domain.
 For [batches](M19.md), include an earlier collateral settlement followed
@@ -122,14 +131,19 @@ diff -u "$before/export/tree/src/TimeLeaves.antt" "$after/export/tree/src/TimeLe
 diff -u "$before/export/tree/src/AmaruInterval.antt" "$after/export/tree/src/AmaruInterval.antt"
 ```
 
-For the example, expect the new theorem and its imports in `AmaruInterval.antt`
-and no change in `CardanoInterval.antt`. Only after accounting for every change, run
+Inspect all changed files in [the manifest](pins/translation.sha256).
+When adding modules, include their generated dependencies. Keep all existing
+entries unless the reviewed translation no longer emits them. From the
+checkout root regenerate the hashes of the existing entries in order.
 
 ```sh
-(cd "$after/export/tree/src" && sha256sum AmaruInterval.antt CardanoInterval.antt TimeLeaves.antt CardanoStake.antt CardanoCollateral.antt AmaruCollateral.antt) \
-  > "$after/reviewed.sha256" && cp "$after/reviewed.sha256" pins/translation.sha256
-nix run .
+manifest="$PWD/pins/translation.sha256"
+(cd "$after/export/tree/src" && awk '{print $2}' "$manifest" | xargs sha256sum) > "$after/reviewed.sha256"
+diff -u "$manifest" "$after/reviewed.sha256"
 ```
+
+Check every difference before replacing the manifest and rerunning
+`nix run .`. Review the original and new statements when a name changes.
 
 Keep generated trees and logs out of Git. For a separate, intentional
 Amaru revision change, follow the [source update procedure](README.md#keep-the-translation-pinned).
@@ -145,7 +159,7 @@ CI artifact use this inventory. Keep theorem filenames unique.
 
 For changed behavior, extend `checks/observe.rs`, `checks/observe.rt` and
 `lean/Observe.lean` together. Review sample counts. Run `nix run .` and check
-all fifty-four controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
+all sixty-seven controls in the [README](README.md#prove). An inclusive upper bound must fail Rattle. A coordinated size
 error change must pass Rattle and fail the bridge.
 
 Open a PR against [lambdasistemi/amaru-rattle main](https://github.com/lambdasistemi/amaru-rattle/pulls)

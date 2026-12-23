@@ -1,3 +1,6 @@
+import NativeVisits
+import TreeCorrespondence
+import WitnessFold
 import BatchLinks
 import ProposalDeposits
 import PoolDeposits
@@ -161,7 +164,35 @@ private def observeNative : IO Unit := do
         let t := Script.threshold n.toNat xs
         let tree := Script.threshold 2 [a, b, t]
         unless NativeLinks.run c tree == v tree do throw (IO.userError "composition differs")
-        IO.println s!"native {len} {mask} {n} {count} {v a} {v b} {v t} {v tree}"
+        let examined := NativePrefix.examined n.toNat (xs.map v)
+        unless NativePrefix.accepted n.toNat (xs.map v) == v t do
+          throw (IO.userError "threshold differs")
+        IO.println s!"native {len} {mask} {n} {count} {v a} {v b} {v t} {v tree} {examined}"
+
+
+open NodeSpec.Timelock in
+private def observeMixed : IO Unit := do
+  let ops : TreeFold.Decisions := ⟨NativeChildren.signedBy, TimeLeaves.start, TimeLeaves.expire,
+    NativeChildren.every, NativeChildren.one, NativeChildren.atLeast⟩
+  for mask in [:4] do
+    for lo in [:4] do
+      for hi in [:4] do
+        let c : Context := ⟨[0,1].filter mask.testBit,
+          if lo == 0 then none else some (8 + lo),
+          if hi == 0 then none else some (18 + hi)⟩
+        let left := Script.one [.sig 0, .start 10]
+        let right := Script.every [.sig 1, .expire 20]
+        for m in [:6] do
+          let inner := Script.threshold m [left, right, left]
+          for n in [:6] do
+            let outer := Script.threshold n [right, inner, left, inner]
+            for t in [left, right, inner, outer] do
+              let u := TreeCorrespondence.encode t
+              unless TreeFold.visit ops c u == eval c t && NativeTree.run c u == eval c t &&
+                  (NativeVisits.scan c u).pass == eval c t do
+                throw (IO.userError "mixed traversal differs")
+            let cost := fun t => (NativeVisits.scan c (TreeCorrespondence.encode t)).calls
+            IO.println s!"mixed {mask} {lo} {hi} {m} {n} {eval c left} {eval c right} {eval c inner} {eval c outer} {cost left} {cost right} {cost inner} {cost outer}"
 
 open NodeSpec.Timelock in
 private def observeWitnesses : IO Unit := do
@@ -178,6 +209,11 @@ private def observeWitnesses : IO Unit := do
             let scripts : Witnesses := ((labels (w ||| r)).filter fun k => !phase.testBit k).map
               fun k => (k, Script.sig (if p.testBit k then 1 else 0))
             let result := WitnessLinks.inspect c need refs direct scripts
+            let ws := TreeCorrespondence.witnesses scripts
+            unless NativeTree.inspect c need refs direct ws == result &&
+                NativeTree.checkScripts c need refs direct ws == checkScripts c need refs direct scripts &&
+                NativeTree.authorize c need ws == authorize c need scripts do
+              throw (IO.userError "tree witnesses differ")
             let bad := !scripts.all fun s => !need.contains s.1 || eval c s.2
             let cover := WitnessLinks.inspect c need refs direct []
             unless (result == 0) == checkScripts c need refs direct scripts do
@@ -324,6 +360,7 @@ def main : IO Unit := do
         IO.println s!"start {n} {tag lo} {tag hi} {TimeLeaves.start lo n}"
         IO.println s!"expire {n} {tag lo} {tag hi} {TimeLeaves.expire hi n}"
   observeNative
+  observeMixed
   observeWitnesses
   observeOutputs
   observeResources locks

@@ -1,3 +1,22 @@
+from ml.NativeTree use Forest, results as forest-results
+from ml.NativeVisits use NativeVisits-scan as scan-tree, NativeVisits-seek as seek-tree, flags, prefix_cost, same_decision, exact_cost
+from ledger.Contract use examined
+from ml.NativePrefix use examined as prefix-size, empty_quota, take_success, skip_failure, accepted, decision
+-- Keep the six caller obligations available in the checked library.
+from ml.ConwayExports use select_commute, select_plus, select-inject, select_old_keys, select_new_keys, select_fresh
+from ml.Bounds use Interval as ConwayInterval
+from ml.Correspondence use interval as interval-rule
+from ml.ConwayTree use ConwayTree-same, evaluate as conway-eval, witness_iff as witness-rule
+from ml.WitnessGuard use WitnessGuard
+from ml.NativeTree use Validᵖ as script-valid
+from ml.TreeWitnesses use inspect_iff
+from ml.CardanoTimelock use Context as ScriptContext
+from ml.NativeTree use NativeTree-Tree as NativeScript, NativeTree-run as run-tree, Valid as ScriptValid, tree_iff
+from ml.TreeFold use Decisions, Decisions-mk, visit, visit-eq
+from ml.Base.Data use Prod
+from ml.WitnessFold use Checks as WitnessOps, Checks-mk, verdict, verdict-eq
+from ml.TreeWitnesses use inspect, inspect-valid, NativeValid
+from ml.CardanoWitnesses use Coverage
 from ml.CardanoDepositTotal use Covers, NodeSpec-DepositTotal-amounts as held-coins, NodeSpec-DepositTotal-total as book-total
 from ml.BookTotals use BookTotals-covered as same-total
 from ml.BatchLinks use sequence_charges, batch_charges
@@ -26,7 +45,7 @@ from ml.FundingLinks use FundingLinks-amounts as amounts, FundingLinks-total as 
 from ml.CardanoFunding use entries, NodeSpec-Funding-project as funded
 from ml.CardanoUTXO use Resolved-fee_inputs
 from ml.Base.Iter use Coded
-from ml.CardanoAligned use Bundle, NodeSpec-Aligned-step as aligned-step, generated, returned
+from ml.CardanoAligned use Bundle, NodeSpec-Aligned-step as aligned-step, NodeSpec-Aligned-generated as generated, returned
 from ml.CardanoMap use Lookup
 from ml.CardanoScripts use Effects, NodeSpec-Scripts-State as LedgerState, NodeSpec-Scripts-step as script-step
 from ml.CardanoTransition use Projection
@@ -41,7 +60,7 @@ from ml.LedgerDecision use address as address_lean, ready as ready_lean, LedgerD
 from ledger.Contract use input_guard, resolved
 from ml.ResolvedInputs use guard as guard_lean, resolved as resolved_lean
 from ledger.Contract use treasury, resources
-from ml.ResourceLinks use treasury as treasury_lean, resources as resources_lean
+from ml.ResourceLinks use ResourceLinks-treasury as treasury_lean, ResourceLinks-resources as resources_lean
 from ml.CardanoPreflight use Preflight-check as conway_preflight
 from ml.PreflightLinks use network, code-zero_iff
 from ml.Init.Prelude use Option-map
@@ -85,7 +104,7 @@ from ml.Init.Prelude use
 from ml.Init.Data.Option.Basic use Option-all
 from ml.CardanoInterval use valid_at, InInterval, interval_iff
 from std.Logic use ◌↔◌
-from ml.AmaruInterval use preflight, NodeSpec-AmaruInterval-code as code, first_error
+from ml.AmaruInterval use NodeSpec-AmaruInterval-preflight as preflight, NodeSpec-AmaruInterval-code as code, first_error
 
 abbrev pub encode : {A : Type 0} → Option A → LOption {0} A
 encode none = Option-none-con
@@ -767,3 +786,132 @@ pub deposit-total-agrees :
     sum_coins (coins (held-coins a book)) ≡ book-total b book
 deposit-total-agrees a b book left right =
     balance-agrees (held-coins a book) ∙ same-total a b book left right
+
+-- Preserve the order and every occurrence in both directions. The input
+-- is an arbitrary translated list, even in a deeply nested traversal.
+abbrev outcomes : LList {0} Bool → List Bool
+outcomes bs = elim bs as (λ _. List Bool)
+    [ List-nil-con ↦ [] | List-cons-con b (tail → rest) ↦ b ∷ rest ]
+
+outcomes-roundtrip : (bs : LList {0} Bool) → children (outcomes bs) ≡ bs
+outcomes-roundtrip bs = elim bs as (λ xs. children (outcomes xs) ≡ xs)
+    [ List-nil-con ↦ refl
+    | List-cons-con b (tail → ih) ↦ ap (λ rest. List-cons-con b rest) ih ]
+
+-- Instantiate the translated fold with the six Rattle contracts.
+abbrev pub rattle-decisions : Decisions
+rattle-decisions = Decisions-mk signed_by
+    (λ lo n. starts (cell lo) n)
+    (λ hi n. expires (cell hi) n)
+    (λ bs. every (outcomes bs))
+    (λ bs. any_child (outcomes bs))
+    (λ m bs. at_least m (outcomes bs))
+
+pub tree-agrees : (c : ScriptContext) (t : NativeScript) →
+    visit rattle-decisions c t ≡ run-tree c t
+tree-agrees c t = visit-eq rattle-decisions signature-agrees
+    (λ lo n. start-agrees (cell lo) n ∙ ap (λ x. TimeLeaves-start x n) (cell-roundtrip lo))
+    (λ hi n. expire-agrees (cell hi) n ∙ ap (λ x. expire x n) (cell-roundtrip hi))
+    (λ bs. every-agrees (outcomes bs) ∙ ap all_lean (outcomes-roundtrip bs))
+    (λ bs. any-agrees (outcomes bs) ∙ ap any_lean (outcomes-roundtrip bs))
+    (λ m bs. at-least-agrees m (outcomes bs) ∙ ap (threshold_lean m) (outcomes-roundtrip bs))
+    c t
+
+pub tree-valid-iff : (c : ScriptContext) (t : NativeScript) →
+    (visit rattle-decisions c t ≡ true) ↔ ScriptValid c t
+tree-valid-iff c t = rw (tree-agrees c t) (tree_iff c t)
+
+abbrev pub rattle-checks : WitnessOps
+rattle-checks = Checks-mk (visit rattle-decisions) native_ok available allowed
+    (λ v a w. witness_error (outcomes v) (outcomes a) (outcomes w))
+
+abbrev ScriptSources : Type 0
+ScriptSources = LList {0} (Prod {0, 0} ℕ NativeScript)
+
+-- Compare the diagnostic itself, including cases with several failing checks.
+pub inspection-agrees : (c : ScriptContext) (need refs supplied : LList {0} ℕ)
+    (scripts : ScriptSources) →
+    verdict rattle-checks c need refs supplied scripts ≡ inspect c need refs supplied scripts
+inspection-agrees c need refs supplied scripts =
+    verdict-eq rattle-checks tree-agrees native-ok-agrees available-agrees allowed-agrees
+      (λ v a w. witness-agrees (outcomes v) (outcomes a) (outcomes w)
+        ∙ ap (λ x. first_lean x (children (outcomes a)) (children (outcomes w))) (outcomes-roundtrip v)
+        ∙ ap (λ x. first_lean v x (children (outcomes w))) (outcomes-roundtrip a)
+        ∙ ap (first_lean v a) (outcomes-roundtrip w))
+      c need refs supplied scripts
+
+pub inspection-valid-iff : (c : ScriptContext) (need refs supplied : LList {0} ℕ)
+    (scripts : ScriptSources) →
+    (verdict rattle-checks c need refs supplied scripts ≡ 0) ↔
+      ((NativeValid c need scripts) × Coverage need refs supplied)
+inspection-valid-iff c need refs supplied scripts =
+    rw (inspection-agrees c need refs supplied scripts) (inspect-valid c need refs supplied scripts)
+
+-- Connect the executable contracts to the equations rendered from Agda.
+pub conway-interval-iff : (s : ℕ) (l h : Option ℕ) →
+    ((lower l s && upper h s) ≡ true) ↔ ConwayInterval s (encode l) (encode h)
+conway-interval-iff s l h =
+    let i = includes-iff s l h in
+    let r = interval-rule s (encode l) (encode h) in
+    (λ p. r.0 (i.0 p), λ q. i.1 (r.1 q))
+
+pub conway-tree-agrees : (c : ScriptContext) (t : NativeScript) →
+    visit rattle-decisions c t ≡ conway-eval c t
+conway-tree-agrees c t = tree-agrees c t ∙ ConwayTree-same c t
+
+abbrev source-key : Prod {0, 0} ℕ NativeScript → ℕ
+source-key w = w.0
+
+abbrev keys-in : LList {0} ℕ → ℕ → Ω
+keys-in ks = (List-inst_membership {0} {α = ℕ}).mem ks
+
+pub conway-witness-iff : (c : ScriptContext) (need refs supplied : LList {0} ℕ)
+    (scripts : ScriptSources) →
+    (verdict rattle-checks c need refs supplied scripts ≡ 0) ↔
+      WitnessGuard {H' = ℕ} {S = Prod {0, 0} ℕ NativeScript}
+        (keys-in need) (keys-in refs) (keys-in supplied)
+        ((List-inst_membership {0} {α = Prod {0, 0} ℕ NativeScript}).mem scripts)
+        source-key (λ w. script-valid c w.1)
+conway-witness-iff c need refs supplied scripts =
+    let i = inspect_iff c need refs supplied scripts in
+    let r = witness-rule c need refs supplied scripts in
+    let eq = inspection-agrees c need refs supplied scripts in
+    (λ p. r.0 (i.0 (sym eq ∙ p)), λ q. eq ∙ i.1 (r.1 q))
+
+-- The Rust rule first clamps the signed threshold. Here m is its natural value.
+pub filter-take-agrees : (m : ℕ) (bs : List Bool) →
+    at_least m bs ≡ accepted m (children bs)
+filter-take-agrees m bs = at-least-agrees m bs ∙ decision m (children bs)
+
+plus-one : (a : ℕ) → 1 + a ≡ suc a
+plus-one a = grind_qf
+
+nonzero-step : (m a : ℕ) → cond (eqb (suc m) 0) 0 (1 + a) ≡ suc a
+nonzero-step m a = ap (λ b. cond b 0 (1 + a)) (eq-agrees (suc m) 0) ∙ plus-one a
+
+previous : (m : ℕ) → suc m - 1 ≡ m
+previous m = grind_qf
+
+pub examined-agrees : (m : ℕ) (bs : List Bool) →
+    examined m bs ≡ prefix-size m (children bs)
+examined-agrees m [] = refl
+examined-agrees zero (b ∷ bs) = sym (empty_quota (children (b ∷ bs)))
+examined-agrees (suc m) (false ∷ bs) =
+    nonzero-step m (examined (suc m) bs) ∙ ap suc (examined-agrees (suc m) bs) ∙
+      sym (skip_failure m (children bs))
+examined-agrees (suc m) (true ∷ bs) =
+    nonzero-step m (examined (suc m - 1) bs) ∙ ap (λ k. suc (examined k bs)) (previous m) ∙ ap suc (examined-agrees m bs) ∙
+      sym (take_success m (children bs))
+
+-- The traversal stops early but has the same result as the six contracts.
+pub short-agrees : (c : ScriptContext) (t : NativeScript) →
+    (scan-tree c t).pass ≡ visit rattle-decisions c t
+short-agrees c t = same_decision c t ∙ sym (tree-agrees c t)
+
+-- Immediate positions come from the Rattle function, weights from each subtree.
+pub visit-cost-agrees : (c : ScriptContext) (xs : Forest) (w : Bool) (n : ℕ) →
+    (seek-tree c xs w n).calls ≡
+      prefix_cost c xs (examined n (outcomes (flags w (forest-results c xs))))
+visit-cost-agrees c xs w n = exact_cost c xs w n ∙
+    ap (prefix_cost c xs) (sym (examined-agrees n (outcomes (flags w (forest-results c xs))) ∙
+      ap (prefix-size n) (outcomes-roundtrip (flags w (forest-results c xs)))))

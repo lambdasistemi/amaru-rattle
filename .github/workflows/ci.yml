@@ -44,7 +44,7 @@ jobs:
         with:
           path: source
           persist-credentials: false
-      - name: Verify the contracts, compare the pinned Rust functions and run all fifty-four controls
+      - name: Verify the contracts, compare the pinned Rust functions and run all sixty-seven controls
         run: |
           set -euo pipefail
           nix run --no-update-lock-file .
@@ -66,7 +66,7 @@ jobs:
           {
             echo '## Preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, settlement, lookups, funding, sequences, conservation, stake edits, collateral and fees'
             nix run --no-update-lock-file .#claims -- evidence
-            echo 'Rust was sampled on 1,344 input balance cases, 18,816 preflight cases, 588 time decisions, 34,992 stake decisions, 2,592 stake edit pairs, 144 pool registration pairs, 48 proposal charges, 432 pool trajectories, 16,464 collateral checks, 43,224 fee comparisons, 1,397 native-script rows, 8,192 witness rows, 4,096 output rows, 294 treasury cases, 729 resource cases and 768 input cases. The adapter has 240 combined cases, 232 address, readiness and settlement cases and 1,280 map queries. Whole-node equivalence remains open.'
+            echo 'Rust was sampled on 1,344 input balance cases, 18,816 preflight cases, 588 time decisions, 34,992 stake decisions, 2,592 stake edit pairs, 144 pool registration pairs, 48 proposal charges, 432 pool trajectories, 16,464 collateral checks, 43,224 fee comparisons, 1,397 native-script decisions and prefix lengths, 2,304 mixed trees with visit counts, 8,192 witness rows, 4,096 output rows, 294 treasury cases, 729 resource cases and 768 input cases. The adapter has 240 combined cases, 232 address, readiness and settlement cases and 1,280 map queries. Whole-node equivalence remains open.'
             for file in evidence/*.txt; do
               echo '~~~'
               cat "$file"

@@ -208,3 +208,122 @@
 'BookTotals.fold' does not depend on any axioms
 'BookTotals.selected' depends on axioms: [propext]
 'BookTotals.covered' depends on axioms: [propext, Quot.sound]
+'NativeTree.items_pack' depends on axioms: [propext]
+'NativeTree.results_pack' depends on axioms: [propext]
+'NativeTree.pack_items' depends on axioms: [propext]
+'NativeTree.results_items' depends on axioms: [propext]
+'NativeTree.start_rule' does not depend on any axioms
+'NativeTree.expire_rule' does not depend on any axioms
+'NativeTree.sig_iff' does not depend on any axioms
+'NativeTree.every_iff' does not depend on any axioms
+'NativeTree.one_iff' does not depend on any axioms
+'NativeTree.threshold_rule' does not depend on any axioms
+'NativeTree.count_iff' depends on axioms: [propext, Quot.sound]
+'NativeTree.tree_iff' depends on axioms: [propext, Quot.sound]
+'NativeTree.threshold_cap' depends on axioms: [propext, Quot.sound]
+'NativeTree.threshold_zero' depends on axioms: [propext]
+'NativeTree.threshold_duplicate' depends on axioms: [propext, Quot.sound]
+'NativeTree.valid_stronger' does not depend on any axioms
+'NativeTree.run_stronger' depends on axioms: [propext, Quot.sound]
+'NativeTree.checkScripts_iff' depends on axioms: [propext, Quot.sound]
+'NativeTree.authorize_iff' depends on axioms: [propext, Quot.sound]
+'NativeTree.authorize_specialization' depends on axioms: [propext, Quot.sound]
+'NativeTree.inspect_iff' depends on axioms: [propext, Quot.sound]
+'NativeTree.inspect_valid' depends on axioms: [propext, Quot.sound]
+'NativeTree.direct_iff' depends on axioms: [propext, Quot.sound]
+'TreeFold.visit_eq' does not depend on any axioms
+'WitnessFold.verdict_eq' depends on axioms: [propext, Quot.sound]
+'TreeCorrespondence.decode_encode' depends on axioms: [propext, Quot.sound]
+'TreeCorrespondence.encode_decode' depends on axioms: [propext, Quot.sound]
+'TreeCorrespondence.run_encode' depends on axioms: [propext, Quot.sound]
+'TreeCorrespondence.eval_eq' depends on axioms: [propext, Quot.sound]
+'TreeCorrespondence.valid_iff' depends on axioms: [propext, Quot.sound]
+'TreeCorrespondence.check_eq' depends on axioms: [propext, Quot.sound]
+'TreeCorrespondence.authorize_eq' depends on axioms: [propext, Quot.sound]
+'TreeCorrespondence.inspect_eq' depends on axioms: [propext, Quot.sound]
+'Conway.interval' depends on axioms: [propext]
+'Conway.start' does not depend on any axioms
+'Conway.expire' does not depend on any axioms
+'Conway.registration' depends on axioms: [propext]
+'Conway.registration_image' depends on axioms: [propext]
+'Conway.explicit_agreement' depends on axioms: [propext]
+'Conway.retirement' depends on axioms: [propext, Quot.sound]
+'Conway.delegation' depends on axioms: [propext, Quot.sound]
+'Conway.collateral' depends on axioms: [propext]
+'Conway.settlement' depends on axioms: [propext, Quot.sound]
+'Conway.fees' depends on axioms: [propext, Quot.sound]
+'Conway.linearFee' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Timelock.sig_iff' does not depend on any axioms
+'NodeSpec.Timelock.every_iff' does not depend on any axioms
+'NodeSpec.Timelock.one_iff' does not depend on any axioms
+'NodeSpec.Timelock.threshold_iff' does not depend on any axioms
+'NodeSpec.Timelock.count_iff' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Timelock.eval_iff' depends on axioms: [propext, Quot.sound]
+'Conway.native' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Timelock.threshold_cap' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Timelock.threshold_zero' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Timelock.threshold_duplicate' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Timelock.valid_stronger' does not depend on any axioms
+'NodeSpec.Timelock.eval_stronger' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Timelock.checkScripts_iff' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Timelock.authorize_iff' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Timelock.authorize_specialization' depends on axioms: [propext, Quot.sound]
+'Conway.witnesses' depends on axioms: [propext, Quot.sound]
+'NodeSpec.MinCoin.check_iff' depends on axioms: [propext]
+'NodeSpec.MinCoin.coin_iff' depends on axioms: [propext]
+'NodeSpec.MinCoin.zero_price' depends on axioms: [propext]
+'NodeSpec.MinCoin.minimum_size_mono' does not depend on any axioms
+'NodeSpec.MinCoin.minimum_price_mono' does not depend on any axioms
+'Conway.minCoin' depends on axioms: [propext]
+'NodeSpec.Outputs.check_iff' depends on axioms: [propext]
+'Conway.outputSize' depends on axioms: [propext]
+'NodeSpec.Preflight.sizeOK_iff' depends on axioms: [propext]
+'NodeSpec.Preflight.networkOK_iff' depends on axioms: [propext, Quot.sound]
+'NodeSpec.Preflight.check_iff' depends on axioms: [propext, Quot.sound]
+'Conway.preflight' depends on axioms: [propext, Quot.sound]
+'Conway.treasury' depends on axioms: [propext, Quot.sound]
+'Conway.inputs' depends on axioms: [propext, Quot.sound]
+'Conway.resources' depends on axioms: [propext]
+'Conway.combined' depends on axioms: [propext, Quot.sound]
+'Conway.addresses' depends on axioms: [propext, Quot.sound]
+'Conway.value' depends on axioms: [propext]
+'Conway.scripts' depends on axioms: [propext]
+'Conway.entry' depends on axioms: [propext]
+'Conway.generated' depends on axioms: [propext, Quot.sound]
+'Conway.funding' depends on axioms: [propext, Quot.sound]
+'Conway.capital' depends on axioms: [propext]
+'Conway.deposit' depends on axioms: [propext]
+'TreeCorrespondence.filtered_count' depends on axioms: [propext, Quot.sound]
+'TreeCorrespondence.selected_sublist' depends on axioms: [propext, Quot.sound]
+'TreeCorrespondence.needed_iff' depends on axioms: [propext, Quot.sound]
+'TreeCorrespondence.policies_iff' depends on axioms: [propext, Quot.sound]
+'TreeCorrespondence.labels' depends on axioms: [propext, Quot.sound]
+'ConwayTree.lower_bound' depends on axioms: [propext, Quot.sound]
+'ConwayTree.upper_bound' depends on axioms: [propext, Quot.sound]
+'ConwayTree.same' depends on axioms: [propext, Quot.sound]
+'ConwayTree.native_iff' depends on axioms: [propext, Quot.sound]
+'ConwayTree.witness_iff' depends on axioms: [propext, Quot.sound]
+'ConwayLinks.evaluate_eq' depends on axioms: [propext, Quot.sound]
+'ConwayLinks.witness_guard' depends on axioms: [propext, Quot.sound]
+'ConwayExports.select_commute' does not depend on any axioms
+'ConwayExports.select_plus' does not depend on any axioms
+'ConwayExports.select_inject' does not depend on any axioms
+'ConwayExports.select_oldKeys' does not depend on any axioms
+'ConwayExports.select_newKeys' does not depend on any axioms
+'ConwayExports.select_fresh' does not depend on any axioms
+'NativePrefix.empty_quota' does not depend on any axioms
+'NativePrefix.skip_failure' does not depend on any axioms
+'NativePrefix.take_success' does not depend on any axioms
+'NativePrefix.bounded' does not depend on any axioms
+'NativePrefix.hit_limit' depends on axioms: [propext]
+'NativePrefix.first_sufficient' depends on axioms: [propext]
+'NativePrefix.exhausted' depends on axioms: [propext]
+'NativePrefix.decision' depends on axioms: [propext]
+'NativePrefix.suffix_irrelevant' depends on axioms: [propext, Quot.sound]
+'NativePrefix.signed_cast' depends on axioms: [propext, Quot.sound]
+'NativeVisits.positive' depends on axioms: [propext, Quot.sound]
+'NativeVisits.within_size' does not depend on any axioms
+'NativeVisits.all_dual' depends on axioms: [propext, Quot.sound]
+'NativeVisits.flags_true' depends on axioms: [propext, Quot.sound]
+'NativeVisits.same_decision' depends on axioms: [propext, Quot.sound]
+'NativeVisits.exact_cost' depends on axioms: [propext, Quot.sound]

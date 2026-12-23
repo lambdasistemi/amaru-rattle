@@ -395,3 +395,26 @@ pub fn pool_step(prior: Option<u64>, ordinary: bool, registered: bool, price: u6
     if !registered { return prior; }
     Some(pool_holding(prior, price))
 }
+
+// Length of the prefix examined by filter(...).take(required).count().
+// The caller supplies child results in their original order.
+#[total]
+pub fn examined(required: u64, children: &[bool]) -> usize
+    ensures { result ≡ specs.examined required children.now }
+{
+    if required == 0 {
+        return 0;
+    }
+    let mut left = required;
+    let mut used = 0;
+    for &passed in children {
+        used += 1;
+        if passed {
+            left -= 1;
+            if left == 0 {
+                return used;
+            }
+        }
+    }
+    used
+}

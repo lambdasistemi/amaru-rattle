@@ -28,6 +28,12 @@ their proofs. [Milestone 1](M1.md) covers native-script start and expiry.
 lookups to the ledger. [Stake edits](M16.md), [pools](M17.md),
 [proposals](M18.md) and [batches](M19.md) cover deposit updates and
 accounting over successive settlements.
+[Receipts](M20.md) and [deposit totals](M21.md) link the projected sums
+to successful runs. [Nested scripts](M22.md) connect every finite tree
+to the Rattle decisions. [The proof map](M23.md) tracks all 177 shared
+declarations, including the six assumptions retrieved from structures.
+[Short-circuit evaluation](M24.md) checks the first sufficient prefix.
+[The recursive evaluator](M25.md) counts the subtrees entered before it stops.
 
 See [AGENTS.md](AGENTS.md) to reproduce the proofs and contribute a theorem.
 
@@ -113,13 +119,19 @@ total. Three separate facts describe key locks, input presence and asset balance
 
 ## Prove
 
-[Rattle](rattle/src/lib.rt) proves its forty total functions satisfy their
+[Rattle](rattle/src/lib.rt) proves its 41 total functions satisfy their
 [contracts](rattle/specs/Lib.antt). [Bridge.antt](Bridge.antt) imports those
 same definitions and the regenerated Lean modules. Two AnTT kernels check
 the correspondence for every representable input.
 
 | Checked statement | Meaning |
 | --- | --- |
+| `short-agrees`, `visit-cost-agrees` | Preserve the decision under short-circuit evaluation and compute the exact number of calls from child costs and the verified prefix. |
+| `filter-take-agrees`, `examined-agrees` | Compare threshold acceptance and the exact number of child positions examined. |
+| `tree-agrees`, `tree-valid-iff` | Compose all six operations on every tree and characterize exactly when it passes. |
+| `inspection-agrees`, `inspection-valid-iff` | Preserve the first witness error and characterize success over resolved sources. |
+| `conway-interval-iff` | Compare Rattle membership with the interval equation rendered from Agda. |
+| `conway-tree-agrees`, `conway-witness-iff` | Connect the composed operations to Conway evaluation and witness coverage. |
 | `interval-agrees` | Rattle and Lean compute the same membership boolean. |
 | `includes-iff` | Membership holds exactly when the inductive interval rule holds. |
 | `preflight-agrees` | The first outcome agrees with Lean for all combinations of inputs. |
@@ -171,16 +183,17 @@ the correspondence for every representable input.
 | `batch-receipt-agrees` | Apply that result to a batch with computed deposit candidates. |
 | `deposit-total-agrees` | [Count each live purpose once](M21.md) from any covering key list. |
 
-The comparison depends on the Rattle frontend, the Lean translation and native
-natural-number evaluation. The interval, start, expiry, minimum, linear fee, key membership, witness membership, output minimum, scaled comparison,
-treasury, resource, address, pool holding and combined decision equalities use no axioms. The translated treasury omission
-and failed conversion theorems also use no axioms. The other thirty-four bridge statements and 174
-exported Lean theorems use excluded middle. CI checks the dependencies of each theorem.
+[The inventory](pins/claims.tsv) includes 64 bridge statements and
+273 translated Lean declarations. Sixteen bridges and two Lean results
+report no axioms. The other 319 report excluded middle. CI checks the
+dependencies of each named claim. The wider export uses choice and
+native natural-number evaluation. The result depends on the Rattle
+frontend and the Lean translation.
 
 **What remains empirical.** The [Rust comparison](checks/observe.rs) runs
 18,816 preflight cases, 588 time decisions, [16,848 stake edits](M2.md),
 [18,144 vote edits](M3.md), [16,464 collateral checks](M4.md), [43,224 fee comparisons](M5.md),
-[1,397 native-script rows](M6.md), [8,192 witness rows](M7.md), [4,096 output rows](M8.md),
+[1,397 native-script rows](M6.md), [2,304 mixed trees with visit counts](M25.md), [8,192 witness rows](M7.md), [4,096 output rows](M8.md),
 [294 treasury and 729 resource cases](M9.md) and [768 input cases](M10.md) against extracted Amaru
 functions with adapters. Another 240 cases check the combined decision alone.
 [M11](M11.md) tests network and balance guards and adds 232 adapter rows.
@@ -193,7 +206,7 @@ The comparison also compiles the Rattle function bodies with Rust after removing
 and compares the error payloads. These comparisons do not prove equivalence
 to the original Rust node, its decoding, or a linked binary.
 
-Fifty-four controls check the proof boundary. Changing the upper bound to inclusive
+Sixty-five controls check the proof boundary. Changing the upper bound to inclusive
 must fail the Rattle proof. Changing the size error code in both the program
 and its contract must pass Rattle and fail the Lean correspondence proof.
 [M1](M1.md) describes the two native-script controls. [M2](M2.md) covers
@@ -214,10 +227,16 @@ deposit accounting and the two conditional coin conservation proofs.
 [M20](M20.md) checks both fee differences with arbitrary opening pots.
 [M21](M21.md) requires the full deposit total even with repeated keys.
 
+[M22](M22.md) checks child selection, truth polarity and two witness changes.
+[M23](M23.md) checks the endpoints, recursive result and required keys.
+
+[M24](M24.md) changes two loop decisions and two prefix claims.
+[M25](M25.md) changes the stopping decision and adds an extra child.
+
 ## Keep the translation pinned
 
 [flake.lock](flake.lock) fixes the verifier toolchain and shared model. [The translation hashes](pins/translation.sha256)
-fix the generated Lean-to-AnTT modules. Verification regenerates all forty-seven files and
+fix the generated Lean-to-AnTT modules. Verification regenerates all 80 pinned files and
 fails on any drift. Review the generated modules before changing those hashes.
 The [claim inventory](pins/claims.tsv) fixes each qualified theorem name and
 its allowed axiom dependency. CI rechecks the same list when it packages

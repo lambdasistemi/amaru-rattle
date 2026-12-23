@@ -30,6 +30,20 @@ linear = {tuple(map(str, (z, a, b, p))) for z, a, b, p in product(points, repeat
 fees = {(str(m), str(p), str(b), str(i), r, d)
         for m, p, b, i, r, d in product((0, 2, maximum), points, range(16),
                                          (0, 5, maximum), optional, optional)}
+mixed = set(product(range(4), range(4), range(4), range(6), range(6)))
+mixed_decisions = Counter()
+mixed_calls = Counter()
+
+
+def calls(n, pairs):
+    count = 1
+    for hit, cost in pairs:
+        if n == 0:
+            break
+        count += cost
+        n -= int(hit)
+    return count
+
 native = {(length, mask, n) for length in range(7) for mask in range(1 << length)
           for n in [-(1 << 63), -1, *range(8), (1 << 63) - 1]}
 witness = set(product(range(8), range(8), range(8), range(8), (0, 2)))
@@ -235,6 +249,27 @@ for line in Path(sys.argv[1]).read_text().splitlines():
             raise SystemExit(f"Wrong script witness row {line}")
         errors[result, coverage] += 1
         continue
+    if fields[0] == "mixed":
+        key = tuple(map(int, fields[1:6]))
+        if key not in mixed:
+            raise SystemExit(f"Unexpected or repeated mixed row {line}")
+        mixed.remove(key)
+        mask, lo, hi, m, n = key
+        left = bool(mask & 1) or lo in (2, 3)
+        right = bool(mask & 2) and hi in (1, 2)
+        inner = 2 * left + right >= m
+        outer = left + right + 2 * inner >= n
+        a = (left, 2 if mask & 1 else 3)
+        b = (right, 3 if mask & 2 else 2)
+        x = (inner, calls(m, [a, b, a]))
+        y = (outer, calls(n, [b, x, a, x]))
+        mixed_calls[y[1]] += 1
+        mixed_expected = [str(flag).lower() for flag, _ in (a, b, x, y)]
+        mixed_expected.extend(str(cost) for _, cost in (a, b, x, y))
+        if fields[6:] != mixed_expected:
+            raise SystemExit(f"Wrong mixed row {line}")
+        mixed_decisions[outer] += 1
+        continue
     if fields[0] == "native":
         key = tuple(map(int, fields[1:4]))
         if key not in native:
@@ -244,7 +279,9 @@ for line in Path(sys.argv[1]).read_text().splitlines():
         hits = mask.bit_count()
         flags = (hits == length, hits > 0, hits >= max(0, n))
         nested = sum(flags) >= 2
-        if fields[4:] != [str(hits), *(str(b).lower() for b in (*flags, nested))]:
+        examined = next((k for k in range(length+1)
+                         if (mask & ((1 << k)-1)).bit_count() >= n), length)
+        if fields[4:] != [str(hits), *(str(b).lower() for b in (*flags, nested)), str(examined)]:
             raise SystemExit(f"Wrong native row {line}")
         for label, decision in zip(("all", "any", "at_least", "nested"), (*flags, nested), strict=True):
             outcomes[label, decision] += 1
@@ -357,6 +394,10 @@ print("output", dict(sorted(outputs.items())))
 if witness:
     raise SystemExit(f"Missing witness example {min(witness)}")
 print("witness", dict(sorted(errors.items())))
+if mixed:
+    raise SystemExit(f"Missing mixed example {min(mixed)}")
+print("mixed", dict(sorted(mixed_decisions.items())))
+print("mixed visits", dict(sorted(mixed_calls.items())))
 if native:
     raise SystemExit(f"Missing native example {min(native)}")
 print("native", dict(sorted(outcomes.items())))

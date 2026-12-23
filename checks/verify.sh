@@ -79,6 +79,19 @@ Assuming ordinary settlement at every batch step failed batch-update-agrees.
 Counting the opening pot failed sequence-receipt-agrees.
 Reversing the fee difference failed batch-receipt-agrees.
 Ignoring all held deposits failed deposit-total-agrees.
+Choosing Any for All failed tree-agrees.
+Requiring refusal for a valid tree failed tree-valid-iff.
+Interchanging availability and direct membership failed inspection-agrees.
+Swapping references and direct witnesses in coverage failed inspection-valid-iff.
+Interchanging the interval endpoints failed conway-interval-iff.
+Replacing the recursive Conway evaluator with true failed conway-tree-agrees.
+Interchanging required and referenced keys failed conway-witness-iff.
+Rattle rejected reading a child when zero successes are required.
+Rattle rejected decrementing the remaining quota on failure.
+Incrementing the required threshold failed filter-take-agrees.
+Substituting the complete length failed examined-agrees.
+Ignoring the early decision failed short-agrees.
+Taking one extra position failed visit-cost-agrees.
 EOF
 cat "$out/controls.txt"
 echo "Verified preflight, native scripts, witnesses, outputs, treasury, resources, inputs, UTXO, post-state, aligned lookups, input balances, sequences, conservation, pool and proposal deposits, batches, stake sequences, stake edits, collateral and fees. Evidence in $out"

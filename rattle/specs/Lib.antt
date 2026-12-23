@@ -169,3 +169,7 @@ abbrev pub pool_step : Option ℕ → Bool → Bool → ℕ → Option ℕ
 pool_step prior false _ _ = prior
 pool_step prior true false _ = prior
 pool_step prior true true price = Some (pool_holding prior price)
+
+abbrev pub examined : ℕ → List Bool → ℕ
+examined _ [] = 0
+examined m (b ∷ bs) = cond (eqb m 0) 0 (1 + examined (cond b (m - 1) m) bs)

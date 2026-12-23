@@ -52,6 +52,7 @@ mod fees_adapter;
 fn main() {
     observe_time();
     observe_native();
+    observe_mixed();
     witness::observe();
     outputs::observe();
     resources::observe();
@@ -191,9 +192,16 @@ enum Native {
     InvalidAfter(u64),
 }
 
+// This counter is outside the unmodified match. The direct children in
+// observe_native are leaves, so one call per visited child plus the root.
+thread_local! {
+    static VISITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 impl Native {
     fn eval(&self, verification_key_hashes: &std::collections::BTreeSet<u64>,
             validity_interval: ValidityInterval) -> bool {
+        VISITS.with(|calls| calls.set(calls.get() + 1));
         include!("native_eval.rs")
     }
 }
@@ -216,11 +224,45 @@ fn observe_native() {
             assert_eq!(one, pure::any_child(&children));
             for n in [i64::MIN, -1, 0, 1, 2, 3, 4, 5, 6, 7, i64::MAX] {
                 let t = AtLeast(n, scripts.clone());
+                VISITS.with(|calls| calls.set(0));
                 let threshold = eval(t.clone());
+                let examined = VISITS.with(|calls| calls.get()) - 1;
+                assert_eq!(examined, pure::examined(n.max(0) as u64, &children));
                 let nested = eval(AtLeast(2, vec![all.clone(), any.clone(), t]));
                 assert_eq!(threshold, pure::at_least(n.max(0) as u64, &children));
                 assert_eq!(nested, pure::at_least(2, &[every, one, threshold]));
-                println!("native {len} {mask} {n} {count} {every} {one} {threshold} {nested}");
+                println!("native {len} {mask} {n} {count} {every} {one} {threshold} {nested} {examined}");
+            }
+        }
+    }
+}
+
+fn observe_mixed() {
+    use Native::*;
+    for mask in 0u64..4 {
+        let keys = (0u64..2).filter(|k| mask & (1 << k) != 0).collect();
+        for lo in 0u64..4 {
+            for hi in 0u64..4 {
+                let interval = ValidityInterval::new((lo != 0).then_some(8 + lo), (hi != 0).then_some(18 + hi));
+                let eval = |t: &Native| t.eval(&keys, interval.clone());
+                let left = Any(vec![VerificationKey(0), InvalidBefore(10)]);
+                let right = All(vec![VerificationKey(1), InvalidAfter(20)]);
+                for m in 0..6 {
+                    let inner = AtLeast(m, vec![left.clone(), right.clone(), left.clone()]);
+                    for n in 0..6 {
+                        let outer = AtLeast(n, vec![right.clone(), inner.clone(), left.clone(), inner.clone()]);
+                        let observe = |t: &Native| {
+                            VISITS.with(|calls| calls.set(0));
+                            let passes = eval(t);
+                            (passes, VISITS.with(|calls| calls.get()))
+                        };
+                        let (a, ac) = observe(&left);
+                        let (b, bc) = observe(&right);
+                        let (x, xc) = observe(&inner);
+                        let (y, yc) = observe(&outer);
+                        println!("mixed {mask} {lo} {hi} {m} {n} {a} {b} {x} {y} {ac} {bc} {xc} {yc}");
+                    }
+                }
             }
         }
     }
